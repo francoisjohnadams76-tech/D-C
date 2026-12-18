@@ -7,7 +7,7 @@ Platfòm pou jere operasyon sekirite, rapò, depatman ak kominikasyon nan yon s�
 | Chemen | Kontni | Eta |
 |---|---|---|
 | `index.html` | DC Field: koòdone mobil (kamera, rada, GPS, swivi sib) | Pwototip. Done similasyon, sèlman kamera ak GPS ki vrè |
-| `admin/` | Dashboard administratif V1.1 (`index.html`, `css/style.css`, `js/i18n.js`, `js/app.js`): login demo ak 5 wòl, meni selon wòl, dosye, ajan, nòt Field, mesaj DC Network, odit + ekspò CSV, chatbot pa mo kle, 3 lang (HT/FR/EN) | Demo lokal. Done yo rete nan navigatè a (localStorage). Pa gen backend, modpas ni sekirite reyèl |
+| `admin/` | Dashboard administratif V2 (beta): login reyèl Supabase, 5 wòl, dosye, ajan, nòt Field, mesaj DC Network, odit + ekspò CSV, gestyon itilizatè pa Owner, 3 lang (HT/FR/EN) | Konekte ak Supabase (baz done + RLS). Beta: poko odite, pa mete done sansib reyèl |
 
 ## Achitekti
 
@@ -34,3 +34,11 @@ Modil: DC Department, DC Station, Case Center, Agent Center, Access Control, Aud
 6. Sipò plizyè òganizasyon ak plizyè peyi
 
 Règ travay: pa efase fonksyon ki egziste, travay etap pa etap, teste chak modil. Yon fonksyon pa konsidere fonksyonèl toutotan li pa konekte ak yon vrè backend epi teste.
+
+## Backend (Supabase, plan Free)
+
+- Pwojè `dc-security` (rejyon us-east-1). URL ak kle piblik (publishable) nan `admin/js/config.js`. Pa janm mete `service_role` nan kòd la.
+- Tab: organizations, departments, stations, profiles, cases, agents, field_reports, messages, audit_log.
+- Sekirite: Row Level Security sou tout tab. Owner pa gen aksè ak dosye operasyonèl. `audit_log` se append-only (pa gen update/delete, menm pou Owner).
+- Nouvo kont kreye enaktif. Se Owner ki ba yo wòl (Access Control → "Bay yon wòl").
+- Limit plan Free: pwojè pause apre 1 semèn san aktivite, pa gen backup otomatik. Pase sou plan peye anvan done reyèl kliyan.
