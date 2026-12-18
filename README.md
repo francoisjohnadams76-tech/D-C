@@ -7,7 +7,7 @@ Platfòm pou jere operasyon sekirite, rapò, depatman ak kominikasyon nan yon s�
 | Chemen | Kontni | Eta |
 |---|---|---|
 | `index.html` | DC Field: koòdone mobil (kamera, rada, GPS, swivi sib) | Pwototip. Done similasyon, sèlman kamera ak GPS ki vrè |
-| `admin/index.html` | Dashboard administratif (12 modil: Owner, Central, Case Center, Access Control, Assistant...) | Demo lokal. Pa gen kont, sèvè ni done reyèl |
+| `admin/` | Dashboard administratif V1.1 (`index.html`, `css/style.css`, `js/i18n.js`, `js/app.js`): login demo ak 5 wòl, meni selon wòl, dosye, ajan, nòt Field, mesaj DC Network, odit + ekspò CSV, chatbot pa mo kle, 3 lang (HT/FR/EN) | Demo lokal. Done yo rete nan navigatè a (localStorage). Pa gen backend, modpas ni sekirite reyèl |
 
 ## Achitekti
 

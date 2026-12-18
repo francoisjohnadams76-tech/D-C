@@ -4,120 +4,14 @@
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
   <meta name="theme-color" content="#071321">
-  <title>DC Security Systems | Detection & Control</title>
-  <style>
-    :root{--bg:#071321;--panel:#101f31;--panel2:#14283d;--line:#263b52;--text:#edf4fb;--muted:#9eb0c3;--green:#25c58a;--yellow:#f4c84b;--blue:#55a8ff;--red:#f16b70}
-    *{box-sizing:border-box}body{margin:0;background:linear-gradient(135deg,#071321,#0a1a2c 60%,#071321);color:var(--text);font:15px/1.5 system-ui,-apple-system,Segoe UI,Roboto,sans-serif}
-    button,input,textarea,select{font:inherit}button{cursor:pointer}
-    .app{display:grid;grid-template-columns:250px 1fr;min-height:100vh}.side{background:#081625;border-right:1px solid var(--line);padding:22px 16px;position:sticky;top:0;height:100vh}
-    .brand{display:flex;align-items:center;gap:11px;padding:5px 8px 22px}.logo{width:42px;height:42px;border-radius:13px;background:linear-gradient(135deg,var(--green),var(--blue));display:grid;place-items:center;color:#061321;font-weight:900;font-size:18px}
-    .brand strong{display:block;font-size:15px;letter-spacing:.4px}.brand small{color:var(--muted)}
-    .nav-label{color:#6f8499;font-size:11px;text-transform:uppercase;letter-spacing:1.4px;padding:12px 10px 6px}
-    .nav{display:grid;gap:5px}.nav button{border:0;background:transparent;color:#b7c7d8;text-align:left;padding:11px 12px;border-radius:10px;display:flex;gap:10px;align-items:center}
-    .nav button:hover,.nav button.active{background:#162b40;color:white}.nav button.active{box-shadow:inset 3px 0 var(--green)}
-    .side-note{position:absolute;bottom:18px;left:16px;right:16px;padding:12px;border:1px solid var(--line);border-radius:12px;color:var(--muted);font-size:12px}
-    main{min-width:0;padding:25px clamp(16px,3vw,38px) 80px}.top{display:flex;justify-content:space-between;align-items:center;gap:14px;margin-bottom:24px}.eyebrow{color:var(--green);font-size:12px;text-transform:uppercase;letter-spacing:1.5px;font-weight:700}
-    h1{font-size:clamp(25px,4vw,34px);line-height:1.15;margin:5px 0}.sub{color:var(--muted);margin:0}.status{border:1px solid #27624f;background:#102c2a;color:#8de4bf;border-radius:30px;padding:7px 12px;font-size:12px;white-space:nowrap}
-    .page{display:none}.page.active{display:block}.grid{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:14px;margin:20px 0}
-    .card{background:linear-gradient(160deg,var(--panel),#0e1c2c);border:1px solid var(--line);border-radius:16px;padding:17px;min-width:0}.metric{font-size:28px;font-weight:750;margin:8px 0 2px}.muted{color:var(--muted)}.metric-label{font-size:13px;color:var(--muted)}
-    .section-head{display:flex;justify-content:space-between;align-items:center;gap:12px;margin:24px 0 12px}.section-head h2{font-size:18px;margin:0}.tag{font-size:11px;padding:4px 8px;border-radius:20px;background:#1c354b;color:#a9c8e4}
-    .two{display:grid;grid-template-columns:1.2fr .8fr;gap:14px}.module-grid{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:12px}
-    .module{border:1px solid var(--line);background:#102136;border-radius:14px;padding:15px}.module .ico{font-size:21px}.module h3{font-size:15px;margin:7px 0 3px}.module p{font-size:12px;color:var(--muted);margin:0}
-    .btn{border:1px solid #31506a;background:#19324a;color:#eef7ff;border-radius:10px;padding:9px 13px}.btn.primary{background:var(--green);border-color:var(--green);color:#052016;font-weight:750}.btn:hover{filter:brightness(1.1)}
-    .actions{display:flex;gap:8px;flex-wrap:wrap}.table-wrap{overflow:auto}table{border-collapse:collapse;width:100%;min-width:520px}th,td{text-align:left;padding:11px 9px;border-bottom:1px solid var(--line);font-size:13px}th{color:#9fb4c9;font-weight:600}
-    .pill{display:inline-block;border-radius:20px;padding:3px 8px;font-size:11px;background:#23394e;color:#c8d9e8}.pill.green{background:#123c32;color:#85e4bd}.pill.yellow{background:#44391b;color:#f5d77b}
-    label{display:block;color:#b7c7d8;font-size:13px;margin:10px 0 5px}input,textarea,select{width:100%;background:#091827;color:var(--text);border:1px solid #30475f;border-radius:9px;padding:10px;outline:none}textarea{min-height:100px;resize:vertical}.form-grid{display:grid;grid-template-columns:1fr 1fr;gap:12px}
-    .notice{padding:13px 14px;border:1px solid #69551f;background:#302a18;color:#f5dc91;border-radius:12px;font-size:13px;margin:15px 0}.chat{display:flex;flex-direction:column;gap:10px}.bubble{max-width:85%;padding:11px 13px;border-radius:13px;background:#1a3046;color:#e5f0fa;font-size:14px}.bubble.bot{border:1px solid #2c4b64}.bubble.user{align-self:flex-end;background:#174936}.chat-row{display:flex;gap:8px;margin-top:12px}.chat-row input{flex:1}
-    .mobilebar{display:none}.empty{padding:22px;text-align:center;color:var(--muted)}footer{color:#71869b;font-size:11px;margin-top:35px}
-    @media(max-width:900px){.grid{grid-template-columns:repeat(2,minmax(0,1fr))}.module-grid{grid-template-columns:repeat(2,minmax(0,1fr))}.two{grid-template-columns:1fr}}
-    @media(max-width:650px){.app{display:block}.side{display:none}main{padding:18px 14px 90px}.top{align-items:flex-start}.status{font-size:10px}.grid{gap:9px}.card{padding:13px}.metric{font-size:24px}.module-grid{grid-template-columns:1fr 1fr}.mobilebar{display:flex;position:fixed;bottom:0;left:0;right:0;background:#081625;border-top:1px solid var(--line);justify-content:space-around;padding:7px 3px calc(7px + env(safe-area-inset-bottom));z-index:5}.mobilebar button{background:none;border:0;color:#9db1c5;font-size:10px;display:grid;justify-items:center;gap:2px;padding:4px}.mobilebar button.active{color:var(--green)}.mobilebar span{font-size:18px}.form-grid{grid-template-columns:1fr}}
-  </style>
+  <title>DC Security Systems | Detection &amp; Control</title>
+  <link rel="stylesheet" href="css/style.css">
 </head>
 <body>
-<div class="app">
-  <aside class="side">
-    <div class="brand"><div class="logo">DC</div><div><strong>DC SECURITY SYSTEMS</strong><small>Detection &amp; Control</small></div></div>
-    <div class="nav-label">Espas travay</div>
-    <nav class="nav" id="sideNav">
-      <button class="active" data-page="dashboard">▦  Dashboard</button>
-      <button data-page="owner">◈  DC Owner</button>
-      <button data-page="central">⌂  DC Central</button>
-      <button data-page="department">▤  DC Department</button>
-      <button data-page="station">⌖  DC Station</button>
-      <button data-page="field">◇  DC Field</button>
-      <div class="nav-label">Operasyon administratif</div>
-      <button data-page="cases">▣  Case Center</button>
-      <button data-page="agents">◎  Agent Center</button>
-      <button data-page="access">♙  Access Control</button>
-      <button data-page="audit">≡  Audit &amp; Reports</button>
-      <button data-page="network">⌘  DC Network</button>
-      <button data-page="assistant">✧  DC Assistant</button>
-    </nav>
-    <div class="side-note">🔒 Demo lokal: pa gen vrè kont, sèvè oswa done sansib ki konekte.</div>
-  </aside>
-  <main>
-    <div class="top"><div><div class="eyebrow">DC Security Systems</div><h1 id="pageTitle">Dashboard</h1><p class="sub" id="pageSub">Yon apèsi sou modil administratif DC yo.</p></div><div class="status">● MODE DEMO</div></div>
-
-    <section class="page active" id="dashboard">
-      <div class="notice"><strong>Enpòtan — vèsyon demonstrasyon.</strong> Tout chif ak dosye ki parèt la se egzanp sèlman. Pa antre non moun, enfòmasyon prive, rapò reyèl oswa lòt done sansib. Vèsyon sa a pa gen koneksyon sekirize ni otantifikasyon.</div>
-      <div class="grid">
-        <div class="card"><div class="metric-label">Modil prensipal</div><div class="metric">12</div><div class="metric-label">Estrikti demonstrasyon</div></div>
-        <div class="card"><div class="metric-label">Dosye egzanp</div><div class="metric">03</div><div class="metric-label">Done fo sèlman</div></div>
-        <div class="card"><div class="metric-label">Lang koòdone</div><div class="metric">3</div><div class="metric-label">Kreyòl · Français · English</div></div>
-        <div class="card"><div class="metric-label">Eta sistèm</div><div class="metric">Demo</div><div class="metric-label">Pa konekte ak enfrastrikti reyèl</div></div>
-      </div>
-      <div class="section-head"><h2>Modil DC yo</h2><span class="tag">V1 · Prototype</span></div>
-      <div class="module-grid">
-        <div class="module"><div class="ico">◈</div><h3>DC Owner</h3><p>Jesyon antrepriz, lisans, vèsyon ak sipò.</p></div>
-        <div class="module"><div class="ico">⌂</div><h3>DC Central</h3><p>Apèsi administratif selon otorizasyon.</p></div>
-        <div class="module"><div class="ico">▤</div><h3>DC Department</h3><p>Espas travay limite ak depatman otorize.</p></div>
-        <div class="module"><div class="ico">⌖</div><h3>DC Station</h3><p>Jesyon administratif lokal.</p></div>
-        <div class="module"><div class="ico">◇</div><h3>DC Field</h3><p>Soumèt rapò administratif ak resevwa avi.</p></div>
-        <div class="module"><div class="ico">▣</div><h3>Case Center</h3><p>Resevwa demann ak swiv referans demo.</p></div>
-        <div class="module"><div class="ico">◎</div><h3>Agent Center</h3><p>Swivi travay ajan ki otorize.</p></div>
-        <div class="module"><div class="ico">♙</div><h3>Access Control</h3><p>Wòl, pèmisyon ak prensip aksè minimòm.</p></div>
-        <div class="module"><div class="ico">≡</div><h3>Audit &amp; Reports</h3><p>Jounal aktivite demonstrasyon.</p></div>
-        <div class="module"><div class="ico">⌘</div><h3>DC Network</h3><p>Kominikasyon administratif ant biwo.</p></div>
-        <div class="module"><div class="ico">✧</div><h3>DC Assistant</h3><p>Èd navigasyon ak kesyon jeneral.</p></div>
-        <div class="module"><div class="ico">⚙</div><h3>System Health</h3><p>Estati teknik demonstrasyon.</p></div>
-      </div>
-      <div class="section-head"><h2>Dènye aktivite demo</h2><span class="tag">Egzanp</span></div>
-      <div class="card table-wrap"><table><thead><tr><th>Aktivite</th><th>Modil</th><th>Estati</th><th>Dat demo</th></tr></thead><tbody><tr><td>Nouvo demann demonstrasyon</td><td>Case Center</td><td><span class="pill yellow">An atant</span></td><td>17/12/2026</td></tr><tr><td>Revizyon wòl tès</td><td>Access Control</td><td><span class="pill green">Fini</span></td><td>17/12/2026</td></tr><tr><td>Kontwòl koòdone</td><td>System Health</td><td><span class="pill green">Nòmal</span></td><td>17/12/2026</td></tr></tbody></table></div>
-    </section>
-
-    <section class="page" id="owner">
-      <div class="notice">DC Owner jere biznis la, lisans, vèsyon ak sipò. Li pa gen aksè otomatik ak kontni dosye operasyonèl kliyan yo.</div>
-      <div class="grid"><div class="card"><div class="metric">Demo</div><div class="metric-label">Estati lisans</div></div><div class="card"><div class="metric">V1.0</div><div class="metric-label">Vèsyon pwototip</div></div><div class="card"><div class="metric">0</div><div class="metric-label">Kliyan reyèl konekte</div></div><div class="card"><div class="metric">—</div><div class="metric-label">Sèvis backend</div></div></div>
-      <div class="card"><h2>Responsablite DC Owner</h2><ul><li>Jesyon kont kliyan ak kontra lisans.</li><li>Plan mansyèl/anyèl ak renouvèlman.</li><li>Piblikasyon vèsyon ak nòt mizajou.</li><li>Sipò teknik ak sante sistèm.</li><li>Demann aksè eksepsyonèl dwe gen rezon, apwobasyon ak tras odit.</li></ul></div>
-    </section>
-    <section class="page" id="central"><div class="card"><h2>DC Central</h2><p class="muted">Apèsi administratif pou otorite ki gen manda legal ak pèmisyon apwopriye.</p><div class="notice">Aksè dwe limite selon jiridiksyon, wòl ak bezwen pou konnen. Pa gen aksè otomatik atravè tout depatman.</div><p><span class="pill green">Estrikti demo disponib</span></p></div></section>
-    <section class="page" id="department"><div class="card"><h2>DC Department</h2><p class="muted">Espas administratif pou yon depatman espesifik.</p><p>Yon depatman pa dwe wè oswa modifye done lòt depatman san otorizasyon legal ak pèmisyon eksplisit.</p></div></section>
-    <section class="page" id="station"><div class="card"><h2>DC Station</h2><p class="muted">Zòn administratif pou yon estasyon oswa komisarya otorize.</p><p>Demonstrasyon sa a pa gen dosye reyèl ni fonksyon operasyonèl.</p></div></section>
-    <section class="page" id="field"><div class="card"><h2>DC Field</h2><p class="muted">Zouti administratif pou soumèt rapò ak resevwa notifikasyon.</p><label for="fieldNote">Nòt demonstrasyon (pa mete done pèsonèl)</label><textarea id="fieldNote" placeholder="Ekri yon nòt tès jeneral..."></textarea><button class="btn primary" onclick="demoAlert('Nòt demonstrasyon an pa te voye sou okenn sèvè.')">Teste soumèt</button></div></section>
-    <section class="page" id="cases">
-      <div class="notice">Dosye ki anba yo se done envante pou teste koòdone a. Yon rapò oswa akizasyon pa reprezante prèv kilpabilite.</div>
-      <div class="section-head"><h2>Case Center</h2><button class="btn primary" onclick="demoAlert('Kreye dosye reyèl pa disponib nan pwototip sa a.')">+ Nouvo dosye demo</button></div>
-      <div class="card table-wrap"><table><thead><tr><th>Referans</th><th>Kalite demo</th><th>Estati</th><th>Aksè</th></tr></thead><tbody><tr><td>DC-DEMO-001</td><td>Demann enfòmasyon</td><td><span class="pill yellow">An atant</span></td><td>Gwoup demo</td></tr><tr><td>DC-DEMO-002</td><td>Rapò administratif</td><td><span class="pill">An revizyon</span></td><td>Gwoup demo</td></tr><tr><td>DC-DEMO-003</td><td>Demann asistans</td><td><span class="pill green">Fèmen</span></td><td>Gwoup demo</td></tr></tbody></table></div>
-    </section>
-    <section class="page" id="agents"><div class="card"><h2>Agent Center</h2><p class="muted">Swivi travay administratif ajan ki gen otorizasyon.</p><div class="table-wrap"><table><thead><tr><th>Ajan demo</th><th>Disponibilite</th><th>Travay</th></tr></thead><tbody><tr><td>Ajan Demo A</td><td><span class="pill green">Disponib</span></td><td>0</td></tr><tr><td>Ajan Demo B</td><td><span class="pill yellow">Okipe</span></td><td>1</td></tr></tbody></table></div></div></section>
-    <section class="page" id="access"><div class="card"><h2>Access Control</h2><p class="muted">Modèl wòl demonstrasyon. Sa yo pa aplike sekirite reyèl san backend.</p><ul><li><strong>Owner:</strong> jesyon biznis ak lisans.</li><li><strong>Central:</strong> apèsi ki antre nan manda li.</li><li><strong>Department:</strong> done depatman li sèlman.</li><li><strong>Station:</strong> done estasyon otorize.</li><li><strong>Field:</strong> soumèt ak swiv pwòp travay li.</li></ul><div class="notice">Nan pwodiksyon, sèvè a dwe verifye chak pèmisyon. Kache yon bouton nan navigatè pa yon mezi sekirite.</div></div></section>
-    <section class="page" id="audit"><div class="card"><h2>Audit &amp; Reports</h2><p class="muted">Jounal demonstrasyon pou montre ki kalite tras sistèm lan ta dwe konsève.</p><table><thead><tr><th>Evènman</th><th>Aktè demo</th><th>Rezilta</th></tr></thead><tbody><tr><td>Ouvri dashboard</td><td>Itilizatè demo</td><td>OK</td></tr><tr><td>Gade wòl demo</td><td>Admin demo</td><td>OK</td></tr></tbody></table></div></section>
-    <section class="page" id="network"><div class="card"><h2>DC Network</h2><p class="muted">Konsèp kominikasyon administratif ant biwo ki otorize.</p><div class="notice">Pa gen rezo, mesaj prive oswa transmisyon done ki konekte nan pwototip sa a.</div></div></section>
-    <section class="page" id="assistant">
-      <div class="two"><div class="card"><h2>DC Assistant</h2><p class="muted">Asistan lokal pou ede w navige nan demonstrasyon an.</p><div class="chat" id="chat"><div class="bubble bot">Bonjou! Mwen se DC Assistant demo. Mwen ka esplike modil ki nan koòdone a. Mwen pa konekte ak entènèt oswa dosye reyèl.</div></div><div class="chat-row"><input id="chatInput" placeholder="Poze yon kesyon jeneral..." onkeydown="if(event.key==='Enter')sendChat()"><button class="btn primary" onclick="sendChat()">Voye</button></div></div><div class="card"><h3>Kesyon ou ka teste</h3><p class="muted">• Kisa DC Owner fè?</p><p class="muted">• Kisa Case Center ye?</p><p class="muted">• Kijan aksè limite?</p><p class="muted">• Ki lang ki disponib?</p></div></div>
-    </section>
-    <footer>© 2026 DC Security Systems · Detection &amp; Control · Pwototip demonstrasyon V1.0</footer>
-  </main>
-</div>
-<nav class="mobilebar" id="mobileNav">
-  <button class="active" data-page="dashboard"><span>▦</span>Akèy</button><button data-page="cases"><span>▣</span>Dosye</button><button data-page="agents"><span>◎</span>Ajan</button><button data-page="assistant"><span>✧</span>Asistan</button><button data-page="owner"><span>◈</span>Owner</button>
-</nav>
-<script>
-const titles={dashboard:["Dashboard","Yon apèsi sou modil administratif DC yo."],owner:["DC Owner","Jesyon biznis, lisans, vèsyon ak sipò."],central:["DC Central","Apèsi administratif selon manda ak pèmisyon."],department:["DC Department","Espas travay depatmantal."],station:["DC Station","Espas administratif lokal."],field:["DC Field","Soumèt rapò administratif ak resevwa avi."],cases:["Case Center","Demann ak dosye demonstrasyon."],agents:["Agent Center","Swivi travay ajan ki otorize."],access:["Access Control","Wòl ak pèmisyon."],audit:["Audit & Reports","Jounal aktivite ak rapò."],network:["DC Network","Kominikasyon administratif."],assistant:["DC Assistant","Èd navigasyon lokal."]};
-function showPage(id){document.querySelectorAll('.page').forEach(p=>p.classList.toggle('active',p.id===id));document.querySelectorAll('[data-page]').forEach(b=>b.classList.toggle('active',b.dataset.page===id));document.getElementById('pageTitle').textContent=titles[id][0];document.getElementById('pageSub').textContent=titles[id][1];window.scrollTo({top:0,behavior:'smooth'});}
-document.querySelectorAll('[data-page]').forEach(b=>b.addEventListener('click',()=>showPage(b.dataset.page)));
-function demoAlert(message){alert(message)}
-function sendChat(){const input=document.getElementById('chatInput'),v=input.value.trim();if(!v)return;const chat=document.getElementById('chat');const u=document.createElement('div');u.className='bubble user';u.textContent=v;chat.appendChild(u);const a=document.createElement('div');a.className='bubble bot';const q=v.toLowerCase();if(q.includes('owner'))a.textContent='DC Owner jere kliyan, lisans, vèsyon ak sipò. Li pa gen aksè otomatik ak dosye sansib kliyan.';else if(q.includes('case')||q.includes('dosye'))a.textContent='Case Center se modil pou resevwa demann, bay referans epi swiv estati. Nan demo sa a, tout dosye yo envante.';else if(q.includes('aksè')||q.includes('pèmisyon'))a.textContent='Aksè dwe baze sou wòl, manda ak bezwen pou konnen. Backend la dwe verifye pèmisyon yo sou chak demann.';else if(q.includes('lang'))a.textContent='Koòdone V1 la prepare an Kreyòl; estrikti a ka elaji pou Français ak English.';else a.textContent='Mwen ka ede sou DC Owner, Case Center, Access Control oswa lang koòdone a. Sa a se yon asistan lokal demo.';chat.appendChild(a);input.value='';chat.scrollTop=chat.scrollHeight;}
-</script>
+  <div id="root"></div>
+  <div class="modal-back" id="modal" hidden></div>
+  <noscript>Aktive JavaScript pou itilize demo sa a.</noscript>
+  <script src="js/i18n.js"></script>
+  <script src="js/app.js"></script>
 </body>
 </html>
