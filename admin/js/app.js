@@ -490,18 +490,9 @@
 
   // ---------- Asistan ----------
   function norm(s) { return String(s).toLowerCase().normalize('NFD').replace(/[\u0300-\u036f]/g, ''); }
-  var INTENTS = [
-    { k: ['owner', 'lisans', 'licence', 'license', 'pwopriyete', 'proprietaire'], a: 'ans_owner' },
-    { k: ['case', 'dosye', 'dossier'], a: 'ans_cases' },
-    { k: ['acces', 'aks', 'permission', 'pemisyon', 'role', 'wol'], a: 'ans_access' },
-    { k: ['lang', 'langue', 'language', 'kreyol', 'francais', 'english'], a: 'ans_lang' },
-    { k: ['audit', 'odit', 'rapo', 'rapport', 'report', 'istorik'], a: 'ans_audit' },
-    { k: ['field', 'teren', 'terrain'], a: 'ans_field' }
-  ];
   function answer(q) {
-    var n = norm(q) + ' ';
-    for (var i = 0; i < INTENTS.length; i++) for (var j = 0; j < INTENTS[i].k.length; j++) if (n.indexOf(INTENTS[i].k[j]) >= 0) return t(INTENTS[i].a);
-    return t('ans_default');
+    var names = allowedPages().filter(function (p) { return p !== 'dashboard'; }).map(function (p) { return NAMES[p]; });
+    return window.DCAssistantKB ? window.DCAssistantKB.answer(q, S.lang, role(), names) : t('ans_default');
   }
   function ask(q) {
     q = String(q || '').trim(); if (!q) return;
