@@ -93,14 +93,8 @@ ${esc(selected.description || 'Pa gen deskripsyon.')}
   async function load() {
     draw();
     try {
-      if (!window.supabase || !window.DC_CONFIG) {
-        throw new Error('Konfigirasyon pa disponib.');
-      }
-
-      const sb = window.supabase.createClient(
-        window.DC_CONFIG.url,
-        window.DC_CONFIG.key
-      );
+      const sb = window.DCClient;
+      if (!sb) throw new Error('Konfigirasyon pa disponib.');
 
       const { data, error } = await sb
         .from('cases')
@@ -162,7 +156,7 @@ ${esc(selected.description || 'Pa gen deskripsyon.')}
 
   function start() {
     attachButton();
-    const body = document.getElementById('body');
+    const body = document.getElementById('root');
     if (body && !body.dataset.dcpWatching) {
       body.dataset.dcpWatching = 'yes';
       new MutationObserver(attachButton).observe(body, {

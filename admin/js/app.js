@@ -55,6 +55,7 @@
     auth: { persistSession: true, autoRefreshToken: true, detectSessionInUrl: true }
   });
 
+  window.DCClient = sb; // pou modil ekstèn (egz. dossiers-pro.js) pataje menm sesyon an
   var S = {
     lang: LANGS.indexOf(lsGet(K_LANG, 'ht')) >= 0 ? lsGet(K_LANG, 'ht') : 'ht',
     user: null, profile: null, booting: true, busy: false,
