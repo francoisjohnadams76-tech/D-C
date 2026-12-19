@@ -151,8 +151,10 @@
   pages.owner = function () {
     return Promise.all([
       sb.rpc('owner_overview'), sb.rpc('owner_list_codes'), sb.rpc('admin_list_users'),
-      sb.from('departments').select('id,name').order('name'), sb.from('stations').select('id,name').order('name')
+      sb.from('departments').select('id,name').order('name'), sb.from('stations').select('id,name').order('name'),
+      sb.from('organizations').select('name,country,default_lang').limit(1)
     ]).then(function (v) {
+      var org = (v[5] && v[5].data && v[5].data[0]) || null; v = v.slice(0, 5);
       v.forEach(failIf);
       var ov = v[0].data || {}, codes = v[1].data || [], users = v[2].data || [], depts = v[3].data || [], stns = v[4].data || [];
       var dn = {}, sn = {}; depts.forEach(function (d) { dn[d.id] = d.name; }); stns.forEach(function (s) { sn[s.id] = s.name; });
@@ -199,7 +201,7 @@
         return '<tr><td>' + esc(evName(e.event)) + (e.detail ? ' <span class="muted">· ' + esc(e.detail) + '</span>' : '') + '</td><td>' + esc(e.actor_label) + '</td><td>' + resPill(e.result) + '</td><td>' + esc(fmtDate(e.created_at)) + '</td></tr>';
       }).join('');
 
-      return '<div class="notice">' + t('owner_notice') + '</div><div class="grid">' + metrics + '</div>' + gen + newBox +
+      return (org ? '<div class="card"><div class="metric-label">' + t('ow_org') + '</div><div class="metric" style="font-size:20px">' + esc(org.name) + ' · ' + esc(org.country) + ' · ' + esc(String(org.default_lang).toUpperCase()) + '</div></div>' : '') + '<div class="notice">' + t('owner_notice') + '</div><div class="grid">' + metrics + '</div>' + gen + newBox +
         '<div class="section-head"><h2>' + t('ow_codes') + '</h2></div><div class="card">' + table([t('th_code'), t('th_role'), t('th_name'), t('users_dept') + ' / ' + t('users_station'), t('th_status'), t('th_expires'), t('th_action')], codeRows, t('ow_no_codes')) + '</div>' +
         '<div class="section-head"><h2>' + t('ow_users') + '</h2></div><div class="card">' + table([t('th_name'), t('th_code'), t('th_role'), t('users_dept') + ' / ' + t('users_station'), t('th_active'), t('th_action')], userRows, t('no_activity')) + '</div>' +
         '<div class="section-head"><h2>' + t('ow_data_title') + '</h2></div><div class="card"><p class="muted">' + t('ow_data_note') + '</p><div class="actions">' + kindBtn + '</div><div id="ownerData" style="margin-top:12px"></div></div>' +
@@ -307,7 +309,7 @@
   pages.assistant = function () {
     var bubbles = ['<div class="bubble bot">' + esc(t('asst_hello')) + '</div>'].concat(S.chat.map(function (m) { return '<div class="bubble ' + m.who + '">' + esc(m.text) + '</div>'; })).join('');
     var qs = [1, 2, 3, 4].map(function (i) { return '<button class="btn q-btn" data-action="ask" data-q="' + esc(t('asst_q' + i)) + '">' + esc(t('asst_q' + i)) + '</button>'; }).join('');
-    return Promise.resolve('<div class="two"><div class="card"><h2>DC Assistant</h2><p class="muted">' + t('asst_text') + '</p><div class="chat chat-box" id="chat">' + bubbles + '</div>' +
+    return Promise.resolve('<div class="two"><div class="card"><h2>DC Assistant</h2><p class="muted">' + t('asst_text') + '</p><p class="hint">' + t('asst_demo') + '</p><div class="chat chat-box" id="chat">' + bubbles + '</div>' +
       '<form data-form="chat" class="chat-row"><input id="chatInput" name="q" autocomplete="off" maxlength="200" placeholder="' + esc(t('asst_ph')) + '"><button class="btn primary" type="submit">' + t('asst_send') + '</button></form></div>' +
       '<div class="card"><h3>' + t('asst_try') + '</h3>' + qs + '</div></div>');
   };

@@ -1,0 +1,21 @@
+# DC Security Systems — eta pwojè a
+
+Lejand: **REYÈL** = konekte ak backend epi teste · **DEMO** = done oswa konpòtman simile · **PLANIFYE** = poko fèt.
+
+| Eleman | Eta |
+|---|---|
+| Koneksyon pa kòd/imèl, aktivasyon, wòl | REYÈL (Supabase Auth + Edge Function `redeem-code`) |
+| RLS, odit append-only, aksè pa wòl | REYÈL |
+| Konsòl Owner (kòd, itilizatè, odit, lekti audite) | REYÈL |
+| Case Center, Agent Center, Network, Field rapò | REYÈL (done nan baz la) |
+| Dossiers Pro (rechèch, lekti sèlman) | REYÈL |
+| Done nan òganizasyon "DC Demo" (make `[DEMO]`) | DEMO, efase yo oswa ranplase yo lè vrè done yo rive |
+| Òganizasyon ak peyi/lang (`organizations.country`, `default_lang`) | REYÈL nan baz la; plizyè òganizasyon pa gen UI ankò |
+| DC Assistant | DEMO (mo kle). Vrè AI bezwen yon kle API sèvè (PLANIFYE) |
+| DC Field `index.html` (radar, sib) | DEMO. Kamera ak GPS se reyèl nan telefòn |
+| DC Detection | PLANIFYE, san deteksyon reyèl |
+| Rekipèrasyon modpas pa imèl | REYÈL nan kòd; bezwen Site URL ak Redirect URLs nan Supabase |
+| Dezaktive sign up piblik | Aksyon manyèl nan Supabase |
+| Backup, plan peye | PLANIFYE (anvan vrè done kliyan) |
+
+Pou efase done demo yo: `delete from cases where description like '[DEMO]%'` (idem `field_reports.body`, `messages.body`).

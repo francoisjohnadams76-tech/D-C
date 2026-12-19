@@ -40,6 +40,7 @@
       det_i_sensors: "Kapte ak ekipman deteksyon", det_i_cameras: "Entegrasyon kamera otorize", det_i_alerts: "Alèt ak notifikasyon reyèl",
       det_i_integration: "Koneksyon ak DC Field ak Case Center", det_i_tests: "Tès sou teren ak validasyon ekipman", det_i_legal: "Revizyon legal ak pwoteksyon done pa peyi",
       det_mock: "Nòt: imaj la se yon maquette vizyèl, se pa aplikasyon an ki deja genyen tout fonksyon sa yo. Chif ki parèt ladan l yo se egzanp demonstrasyon, pa done reyèl.",
+      ow_org: "Òganizasyon (peyi · lang)", asst_demo: "DEMO: repons yo baze sou mo kle. Vrè modèl AI poko konekte.",
       footer: "© 2026 DC Security Systems · Detection & Control · Beta V3.0"
     },
     fr: {
@@ -81,6 +82,7 @@
       det_i_sensors: "Capteurs et équipements de détection", det_i_cameras: "Intégration de caméras autorisées", det_i_alerts: "Alertes et notifications réelles",
       det_i_integration: "Liaison avec DC Field et Case Center", det_i_tests: "Tests terrain et validation du matériel", det_i_legal: "Revue juridique et protection des données par pays",
       det_mock: "Note : l'image est une maquette visuelle, pas l'application qui possède déjà toutes ces fonctions. Les chiffres qui y figurent sont des exemples de démonstration, pas des données réelles.",
+      ow_org: "Organisation (pays · langue)", asst_demo: "DÉMO : réponses basées sur des mots-clés. Le vrai modèle d'IA n'est pas encore connecté.",
       footer: "© 2026 DC Security Systems · Detection & Control · Bêta V3.0"
     },
     en: {
@@ -122,6 +124,7 @@
       det_i_sensors: "Sensors and detection equipment", det_i_cameras: "Authorized camera integration", det_i_alerts: "Real alerts and notifications",
       det_i_integration: "Link to DC Field and Case Center", det_i_tests: "Field tests and equipment validation", det_i_legal: "Legal review and per-country data protection",
       det_mock: "Note: the image is a visual mockup, not the application already having all these functions. The figures in it are demonstration examples, not real data.",
+      ow_org: "Organization (country · language)", asst_demo: "DEMO: answers are keyword-based. A real AI model is not connected yet.",
       footer: "© 2026 DC Security Systems · Detection & Control · Beta V3.0"
     }
   };
