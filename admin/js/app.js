@@ -18,7 +18,7 @@
   var ALL_PAGES = WS_PAGES.concat(OPS_PAGES);
   // Sa a sèlman kontwole meni yo. Vrè pwoteksyon an se règ RLS ak fonksyon sou sèvè a.
   var ROLE_PAGES = {
-    owner: ['dashboard', 'owner', 'access', 'audit', 'network', 'assistant', 'health'],
+    owner: ['dashboard', 'owner', 'central', 'department', 'station', 'field', 'cases', 'agents', 'access', 'audit', 'network', 'assistant', 'health'],
     central: ['dashboard', 'central', 'department', 'station', 'cases', 'agents', 'audit', 'network', 'assistant', 'health'],
     department: ['dashboard', 'department', 'cases', 'agents', 'network', 'assistant'],
     station: ['dashboard', 'station', 'cases', 'agents', 'network', 'assistant'],
@@ -114,11 +114,23 @@
   function visibleRoles() { return role() === 'owner' ? ROLES : ROLES.filter(function (r) { return r !== 'owner'; }); }
   function visiblePages(list) { return role() === 'owner' ? list : list.filter(function (p) { return p !== 'owner'; }); }
 
+  // Owner: lekti sèlman nan paj operasyon yo, via owner_read (chak lekti anrejistre nan odit)
+  function ownerReadOnly(kind) {
+    return sb.rpc('owner_read', { p_kind: kind }).then(function (r) {
+      failIf(r);
+      return '<div class="notice">' + t('ow_readonly') + '</div><div class="card">' + ownerTable(kind, r.data || []) + '</div>';
+    });
+  }
+
   var pages = {};
 
   pages.dashboard = function () {
     var perm = allowedPages().filter(function (p) { return p !== 'dashboard'; });
-    return Promise.all([count('cases'), count('agents'), recentAudit(5)]).then(function (v) {
+    var counts = role() === 'owner'
+      ? sb.rpc('owner_overview').then(function (r) { var o = (r.data || {}); return [o.cases || 0, 0]; })
+      : Promise.all([count('cases'), count('agents')]);
+    return Promise.all([counts, recentAudit(5)]).then(function (w) {
+      var v = [w[0][0], w[0][1], w[1]];
       var cards = visiblePages(ALL_PAGES).filter(function (p) { return p !== 'dashboard'; }).map(function (p) {
         if (perm.indexOf(p) >= 0) return '<button class="module" data-action="go" data-page="' + p + '"><div class="ico">' + ICONS[p] + '</div><h3>' + NAMES[p] + '</h3><p>' + t('sub_' + p) + '</p></button>';
         return '<div class="module locked" title="' + esc(t('locked')) + '"><div class="ico">🔒</div><h3>' + NAMES[p] + '</h3><p>' + t('locked') + '</p></div>';
@@ -217,6 +229,7 @@
   pages.station = function () { return Promise.resolve('<div class="card"><h2>DC Station</h2><p class="muted">' + t('station_text') + '</p><p>' + t('station_note') + '</p></div>'); };
 
   pages.field = function () {
+    if (role() === 'owner') return ownerReadOnly('reports');
     return sb.from('field_reports').select('body,created_at').eq('created_by', S.user.id).order('created_at', { ascending: false }).limit(50).then(function (r) {
       failIf(r);
       var list = (r.data || []).length ? r.data.map(function (x) { return '<div class="msg"><small>' + esc(fmtDate(x.created_at)) + '</small>' + esc(x.body) + '</div>'; }).join('') : '<p class="muted">' + t('field_empty') + '</p>';
@@ -228,6 +241,7 @@
   };
 
   pages.cases = function () {
+    if (role() === 'owner') return ownerReadOnly('cases');
     return sb.from('cases').select('id,ref,type,status,description,created_at').order('created_at', { ascending: false }).limit(100).then(function (r) {
       failIf(r);
       var canAdv = CAN_ADVANCE_CASE.indexOf(role()) >= 0;
@@ -243,6 +257,7 @@
   };
 
   pages.agents = function () {
+    if (role() === 'owner') return ownerReadOnly('agents');
     return sb.from('agents').select('id,name,busy,tasks').order('name').then(function (r) {
       failIf(r);
       var canTog = CAN_TOGGLE_AGENT.indexOf(role()) >= 0;
@@ -276,6 +291,7 @@
   };
 
   pages.network = function () {
+    if (role() === 'owner') return ownerReadOnly('messages');
     var ro = visibleRoles().filter(function (r) { return r !== role(); }).map(function (r) { return '<option value="' + r + '">' + t('role_' + r) + '</option>'; }).join('');
     return sb.from('messages').select('from_label,body,created_at').eq('to_role', role()).order('created_at', { ascending: false }).limit(50).then(function (r) {
       failIf(r);

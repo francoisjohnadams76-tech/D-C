@@ -32,6 +32,7 @@
       lg_id: "Kòd oswa imèl", lg_email: "Imèl pou rekipere modpas (opsyonèl, rekòmande pou Owner)", lg_err_email: "Imèl la pa valid.",
       lg_forgot_link: "Bliye modpas ou ak imèl ou anrejistre?", rec_title: "Rekipere modpas", rec_text: "Antre imèl ou te anrejistre a. N ap voye w yon lyen pou chwazi yon nouvo modpas.", rec_send: "Voye lyen an", rec_sent: "Si imèl la anrejistre, yon lyen fèk voye. Gade bwat resepsyon ou (ak spam).", rec_err: "Pa t kapab voye lyen an. Eseye pita.",
       rec_new_title: "Nouvo modpas", rec_new_btn: "Anrejistre modpas la", rec_done: "Modpas la chanje. Ou konekte.",
+      ow_readonly: "Lekti sèlman pou sipò. Chak konsiltasyon anrejistre nan odit la.",
       footer: "© 2026 DC Security Systems · Detection & Control · Beta V3.0"
     },
     fr: {
@@ -65,6 +66,7 @@
       lg_id: "Code ou e-mail", lg_email: "E-mail de récupération (facultatif, recommandé pour l'Owner)", lg_err_email: "E-mail invalide.",
       lg_forgot_link: "Mot de passe oublié, avec un e-mail enregistré ?", rec_title: "Récupérer le mot de passe", rec_text: "Saisissez l'e-mail enregistré. Nous vous envoyons un lien pour choisir un nouveau mot de passe.", rec_send: "Envoyer le lien", rec_sent: "Si l'e-mail est enregistré, un lien vient d'être envoyé. Vérifiez votre boîte (et les spams).", rec_err: "Impossible d'envoyer le lien. Réessayez plus tard.",
       rec_new_title: "Nouveau mot de passe", rec_new_btn: "Enregistrer le mot de passe", rec_done: "Mot de passe modifié. Vous êtes connecté.",
+      ow_readonly: "Lecture seule pour le support. Chaque consultation est journalisée.",
       footer: "© 2026 DC Security Systems · Detection & Control · Bêta V3.0"
     },
     en: {
@@ -98,6 +100,7 @@
       lg_id: "Code or email", lg_email: "Recovery email (optional, recommended for the Owner)", lg_err_email: "Invalid email.",
       lg_forgot_link: "Forgot your password and have a saved email?", rec_title: "Recover password", rec_text: "Enter the email you registered. We will send a link to choose a new password.", rec_send: "Send link", rec_sent: "If the email is registered, a link was just sent. Check your inbox (and spam).", rec_err: "Could not send the link. Try again later.",
       rec_new_title: "New password", rec_new_btn: "Save password", rec_done: "Password changed. You are signed in.",
+      ow_readonly: "Read-only for support. Every view is logged.",
       footer: "© 2026 DC Security Systems · Detection & Control · Beta V3.0"
     }
   };
