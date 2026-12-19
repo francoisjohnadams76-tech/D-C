@@ -42,6 +42,8 @@
   function lsGet(k, d) { try { var v = localStorage.getItem(k); return v == null ? d : v; } catch (e) { return d; } }
   function lsSet(k, v) { try { localStorage.setItem(k, v); } catch (e) {} }
   function normCode(s) { return String(s || '').toUpperCase().replace(/[^A-Z0-9]/g, ''); }
+  function isEmail(s) { return /^[^\s@]+@[^\s@]+\.[^\s@]{2,}$/.test(String(s || '').trim()); }
+  function toId(s) { s = String(s || '').trim(); return s.indexOf('@') >= 0 ? s.toLowerCase() : toEmail(s); }
   function toEmail(code) { return normCode(code).toLowerCase() + LOGIN_DOMAIN; }
   function fmtCode(c) { c = normCode(c); return c.length === 10 ? c.slice(0, 5) + '-' + c.slice(5) : c; }
 
@@ -50,7 +52,7 @@
     return;
   }
   var sb = window.supabase.createClient(window.DC_CONFIG.url, window.DC_CONFIG.key, {
-    auth: { persistSession: true, autoRefreshToken: true, detectSessionInUrl: false }
+    auth: { persistSession: true, autoRefreshToken: true, detectSessionInUrl: true }
   });
 
   var S = {
@@ -341,13 +343,14 @@
       '<button type="button" data-action="logintab" data-tab="activate" class="' + (act ? 'active' : '') + '">' + t('lg_tab_act') + '</button></div>';
     var form;
     if (!act) {
-      form = '<form data-form="signin"><label for="lgCode">' + t('lg_code') + '</label><input id="lgCode" name="code" maxlength="16" autocapitalize="characters" autocomplete="username" spellcheck="false" placeholder="' + esc(t('lg_code_hint')) + '">' +
+      form = '<form data-form="signin"><label for="lgCode">' + t('lg_id') + '</label><input id="lgCode" name="code" maxlength="80" autocapitalize="none" autocomplete="username" spellcheck="false" placeholder="' + esc(t('lg_code_hint')) + '">' +
         '<label for="lgPass">' + t('lg_pass') + '</label><input id="lgPass" name="password" type="password" autocomplete="current-password">' +
         '<p class="hint" id="lgMsg">' + esc(msg || '') + '</p><div class="actions" style="margin-top:10px"><button class="btn" type="button" data-action="closemodal">' + t('lg_close') + '</button><button class="btn primary" type="submit">' + t('lg_btn_in') + '</button></div>' +
-        '<p class="hint">' + t('lg_forgot') + '</p></form>';
+        '<p class="hint">' + t('lg_forgot') + '</p><p class="hint"><a href="#" data-action="openrecover">' + t('lg_forgot_link') + '</a></p></form>';
     } else {
       form = '<form data-form="activate"><label for="lgCode">' + t('lg_code') + '</label><input id="lgCode" name="code" maxlength="16" autocapitalize="characters" autocomplete="username" spellcheck="false" placeholder="' + esc(t('lg_code_hint')) + '">' +
         '<label for="lgName">' + t('lg_name') + '</label><input id="lgName" name="name" maxlength="60" autocomplete="name">' +
+        '<label for="lgEmail">' + t('lg_email') + '</label><input id="lgEmail" name="email" type="email" maxlength="120" autocomplete="email" spellcheck="false">' +
         '<label for="lgPass">' + t('lg_pass_new') + '</label><input id="lgPass" name="password" type="password" autocomplete="new-password">' +
         '<label for="lgPass2">' + t('lg_pass2') + '</label><input id="lgPass2" name="password2" type="password" autocomplete="new-password">' +
         '<p class="hint" id="lgMsg">' + esc(msg || '') + '</p><div class="actions" style="margin-top:10px"><button class="btn" type="button" data-action="closemodal">' + t('lg_close') + '</button><button class="btn primary" type="submit">' + t('lg_btn_act') + '</button></div></form>';
@@ -358,6 +361,21 @@
     S.loginTab = tab === 'activate' ? 'activate' : 'signin';
     var m = $('#modal'); m.innerHTML = loginModal(''); m.hidden = false;
     var c = $('#lgCode'); if (c) c.focus();
+  }
+  function recoverModal() {
+    var m = $('#modal');
+    m.innerHTML = '<div class="modal" role="dialog" aria-modal="true"><h2>' + t('rec_title') + '</h2><p class="muted">' + t('rec_text') + '</p>' +
+      '<form data-form="recover"><label for="recEmail">Email</label><input id="recEmail" name="email" type="email" autocomplete="email" maxlength="120">' +
+      '<p class="hint" id="lgMsg"></p><div class="actions"><button class="btn" type="button" data-action="closemodal">' + t('lg_close') + '</button><button class="btn primary" type="submit">' + t('rec_send') + '</button></div></form></div>';
+    m.hidden = false; var i = $('#recEmail'); if (i) i.focus();
+  }
+  function newPassModal() {
+    var m = $('#modal');
+    m.innerHTML = '<div class="modal" role="dialog" aria-modal="true"><h2>' + t('rec_new_title') + '</h2>' +
+      '<form data-form="newpass"><label for="npPass">' + t('lg_pass_new') + '</label><input id="npPass" name="password" type="password" autocomplete="new-password">' +
+      '<label for="npPass2">' + t('lg_pass2') + '</label><input id="npPass2" name="password2" type="password" autocomplete="new-password">' +
+      '<p class="hint" id="lgMsg"></p><div class="actions"><button class="btn primary" type="submit">' + t('rec_new_btn') + '</button></div></form></div>';
+    m.hidden = false; var i = $('#npPass'); if (i) i.focus();
   }
   function setLoginMsg(txt) { var el = $('#lgMsg'); if (el) el.textContent = txt; }
 
@@ -372,8 +390,8 @@
       render();
     });
   }
-  function signIn(code, pass) {
-    return sb.auth.signInWithPassword({ email: toEmail(code), password: pass }).then(function (r) {
+  function signIn(loginId, pass) {
+    return sb.auth.signInWithPassword({ email: loginId, password: pass }).then(function (r) {
       if (r.error || !r.data || !r.data.session) { setLoginMsg(t('lg_err_login')); return false; }
       S.user = r.data.session.user;
       return afterLogin().then(function () { return true; });
@@ -488,6 +506,7 @@
     if (a === 'openlogin') { openLogin(el.dataset.tab); return; }
     if (a === 'logintab') { S.loginTab = el.dataset.tab === 'activate' ? 'activate' : 'signin'; $('#modal').innerHTML = loginModal(''); var c = $('#lgCode'); if (c) c.focus(); return; }
     if (a === 'closemodal') { closeModal(); return; }
+    if (a === 'openrecover') { e.preventDefault(); recoverModal(); return; }
     if (a === 'copy') {
       var txt = el.dataset.text || '', done = function () { var o = el.textContent; el.textContent = t('ow_copied'); setTimeout(function () { el.textContent = o; }, 1500); };
       try { navigator.clipboard.writeText(txt).then(done, function () {}); } catch (x) {}
@@ -559,10 +578,10 @@
     var kind = f.dataset.form, fd = new FormData(f);
 
     if (kind === 'signin') {
-      var code = normCode(fd.get('code')), pass = String(fd.get('password') || '');
-      if (code.length < 6 || !pass) { setLoginMsg(t('lg_need')); return; }
+      var raw = String(fd.get('code') || '').trim(), pass = String(fd.get('password') || '');
+      if (raw.length < 6 || !pass) { setLoginMsg(t('lg_need')); return; }
       if (S.busy) return; S.busy = true; setLoginMsg(t('loading'));
-      signIn(code, pass).then(function () { S.busy = false; }, function () { S.busy = false; setLoginMsg(t('lg_err_login')); });
+      signIn(toId(raw), pass).then(function () { S.busy = false; }, function () { S.busy = false; setLoginMsg(t('lg_err_login')); });
       return;
     }
     if (kind === 'activate') {
@@ -570,17 +589,37 @@
       if (c2.length < 6) { setLoginMsg(t('lg_need')); return; }
       if (p1.length < 8 || p1.length > 72) { setLoginMsg(t('lg_err_weak')); return; }
       if (p1 !== p2) { setLoginMsg(t('lg_err_match')); return; }
+      var em = String(fd.get('email') || '').trim().toLowerCase();
+      if (em && !isEmail(em)) { setLoginMsg(t('lg_err_email')); return; }
       if (S.busy) return; S.busy = true; setLoginMsg(t('loading'));
-      sb.functions.invoke('redeem-code', { body: { code: c2, password: p1, name: String(fd.get('name') || '').trim() } }).then(function (r) {
+      sb.functions.invoke('redeem-code', { body: { code: c2, password: p1, name: String(fd.get('name') || '').trim(), email: em } }).then(function (r) {
         var d = r.data;
         if (r.error && !d) { S.busy = false; setLoginMsg(t('lg_err_server')); return; }
         if (!d || !d.ok) {
           S.busy = false;
-          var map = { invalid_code: 'lg_err_invalid', weak_password: 'lg_err_weak', too_many_attempts: 'lg_err_many' };
+          var map = { invalid_code: 'lg_err_invalid', weak_password: 'lg_err_weak', too_many_attempts: 'lg_err_many', invalid_email: 'lg_err_email' };
           setLoginMsg(t(map[d && d.error] || 'lg_err_server')); return;
         }
-        return signIn(d.login_code, p1).then(function () { S.busy = false; });
+        return signIn(d.login_id || toEmail(d.login_code), p1).then(function () { S.busy = false; });
       }, function () { S.busy = false; setLoginMsg(t('lg_err_server')); });
+      return;
+    }
+    if (kind === 'recover') {
+      var re = String(fd.get('email') || '').trim().toLowerCase();
+      if (!isEmail(re)) { setLoginMsg(t('lg_err_email')); return; }
+      setLoginMsg(t('loading'));
+      sb.auth.resetPasswordForEmail(re, { redirectTo: location.origin + location.pathname }).then(function (r) { setLoginMsg(r.error ? t('rec_err') : t('rec_sent')); }, function () { setLoginMsg(t('rec_err')); });
+      return;
+    }
+    if (kind === 'newpass') {
+      var n1 = String(fd.get('password') || ''), n2 = String(fd.get('password2') || '');
+      if (n1.length < 8 || n1.length > 72) { setLoginMsg(t('lg_err_weak')); return; }
+      if (n1 !== n2) { setLoginMsg(t('lg_err_match')); return; }
+      sb.auth.updateUser({ password: n1 }).then(function (r) {
+        if (r.error) { setLoginMsg(t('rec_err')); return; }
+        S.user = r.data.user; try { history.replaceState(null, '', location.pathname); } catch (x) {}
+        afterLogin();
+      });
       return;
     }
     if (!S.user || !isActive()) return;
@@ -634,10 +673,12 @@
   sb.auth.getSession().then(function (r) {
     var s = r.data && r.data.session;
     if (!s) { S.booting = false; render(); return; }
+    if (/type=recovery/.test(location.hash)) { S.booting = false; render(); return; }
     S.user = s.user;
     return loadProfile().then(function () { S.booting = false; if (isActive()) S.page = HOME[role()] || 'dashboard'; render(); });
   }).catch(function () { S.booting = false; render(); });
   sb.auth.onAuthStateChange(function (ev) {
+    if (ev === 'PASSWORD_RECOVERY') { S.recovering = true; S.booting = false; S.user = null; S.profile = null; render(); newPassModal(); return; }
     if (ev === 'SIGNED_OUT' && S.user) { S.user = null; S.profile = null; render(); }
   });
   render();
