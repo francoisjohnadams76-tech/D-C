@@ -10,16 +10,16 @@
   var NAMES = {
     dashboard: 'Dashboard', owner: 'DC Owner', central: 'DC Central', department: 'DC Department', station: 'DC Station',
     field: 'DC Field', cases: 'Case Center', agents: 'Agent Center', access: 'Access Control', audit: 'Audit & Reports',
-    network: 'DC Network', assistant: 'DC Assistant', health: 'System Health'
+    network: 'DC Network', assistant: 'DC Assistant', health: 'System Health', detection: 'DC Detection'
   };
-  var ICONS = { dashboard: '▦', owner: '◈', central: '⌂', department: '▤', station: '⌖', field: '◇', cases: '▣', agents: '◎', access: '♙', audit: '≡', network: '⌘', assistant: '✧', health: '⚙' };
+  var ICONS = { dashboard: '▦', owner: '◈', central: '⌂', department: '▤', station: '⌖', field: '◇', cases: '▣', agents: '◎', access: '♙', audit: '≡', network: '⌘', assistant: '✧', health: '⚙', detection: '◉' };
   var WS_PAGES = ['dashboard', 'owner', 'central', 'department', 'station', 'field'];
-  var OPS_PAGES = ['cases', 'agents', 'access', 'audit', 'network', 'assistant', 'health'];
+  var OPS_PAGES = ['cases', 'agents', 'access', 'audit', 'network', 'assistant', 'health', 'detection'];
   var ALL_PAGES = WS_PAGES.concat(OPS_PAGES);
   // Sa a sèlman kontwole meni yo. Vrè pwoteksyon an se règ RLS ak fonksyon sou sèvè a.
   var ROLE_PAGES = {
-    owner: ['dashboard', 'owner', 'central', 'department', 'station', 'field', 'cases', 'agents', 'access', 'audit', 'network', 'assistant', 'health'],
-    central: ['dashboard', 'central', 'department', 'station', 'cases', 'agents', 'audit', 'network', 'assistant', 'health'],
+    owner: ['dashboard', 'owner', 'central', 'department', 'station', 'field', 'cases', 'agents', 'access', 'audit', 'network', 'assistant', 'health', 'detection'],
+    central: ['dashboard', 'central', 'department', 'station', 'cases', 'agents', 'audit', 'network', 'assistant', 'health', 'detection'],
     department: ['dashboard', 'department', 'cases', 'agents', 'network', 'assistant'],
     station: ['dashboard', 'station', 'cases', 'agents', 'network', 'assistant'],
     field: ['dashboard', 'field', 'cases', 'network', 'assistant']
@@ -310,6 +310,14 @@
     return Promise.resolve('<div class="two"><div class="card"><h2>DC Assistant</h2><p class="muted">' + t('asst_text') + '</p><div class="chat chat-box" id="chat">' + bubbles + '</div>' +
       '<form data-form="chat" class="chat-row"><input id="chatInput" name="q" autocomplete="off" maxlength="200" placeholder="' + esc(t('asst_ph')) + '"><button class="btn primary" type="submit">' + t('asst_send') + '</button></form></div>' +
       '<div class="card"><h3>' + t('asst_try') + '</h3>' + qs + '</div></div>');
+  };
+
+  pages.detection = function () {
+    var items = ['sensors', 'cameras', 'alerts', 'integration', 'tests', 'legal'].map(function (k) {
+      return '<tr><td>' + t('det_i_' + k) + '</td><td><span class="pill yellow">' + t('det_planned') + '</span></td></tr>';
+    }).join('');
+    return Promise.resolve('<div class="card"><h2>DC Detection</h2><div class="notice">' + t('det_notice') + '</div><p class="muted">' + t('det_text') + '</p>' +
+      '<h3>' + t('det_road') + '</h3>' + table([t('det_item'), t('th_status')], items, '') + '<p class="hint">' + t('det_mock') + '</p></div>');
   };
 
   pages.health = function () {

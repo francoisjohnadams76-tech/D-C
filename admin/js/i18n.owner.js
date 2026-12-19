@@ -33,6 +33,13 @@
       lg_forgot_link: "Bliye modpas ou ak imèl ou anrejistre?", rec_title: "Rekipere modpas", rec_text: "Antre imèl ou te anrejistre a. N ap voye w yon lyen pou chwazi yon nouvo modpas.", rec_send: "Voye lyen an", rec_sent: "Si imèl la anrejistre, yon lyen fèk voye. Gade bwat resepsyon ou (ak spam).", rec_err: "Pa t kapab voye lyen an. Eseye pita.",
       rec_new_title: "Nouvo modpas", rec_new_btn: "Anrejistre modpas la", rec_done: "Modpas la chanje. Ou konekte.",
       ow_readonly: "Lekti sèlman pou sipò. Chak konsiltasyon anrejistre nan odit la.",
+      sub_detection: "Espas rezève pou teknoloji deteksyon ak siveyans sekirite nan lavni.",
+      det_notice: "Pou kounye a, se yon espas planifikasyon ak siveyans sistèm sèlman. Okenn kapasite deteksyon reyèl pa egziste, e pa gen pesonn ki dwe pretann sa san ekipman ak tès apwopriye.",
+      det_text: "Espas sa a rezève pou pwojè teknoloji deteksyon ak siveyans sekirite nan lavni. Anyen isit la pa konekte ak kamera, kapte oswa ekipman reyèl.",
+      det_road: "Plan lavni (pa fèt)", det_item: "Eleman", det_planned: "Planifye",
+      det_i_sensors: "Kapte ak ekipman deteksyon", det_i_cameras: "Entegrasyon kamera otorize", det_i_alerts: "Alèt ak notifikasyon reyèl",
+      det_i_integration: "Koneksyon ak DC Field ak Case Center", det_i_tests: "Tès sou teren ak validasyon ekipman", det_i_legal: "Revizyon legal ak pwoteksyon done pa peyi",
+      det_mock: "Nòt: imaj la se yon maquette vizyèl, se pa aplikasyon an ki deja genyen tout fonksyon sa yo. Chif ki parèt ladan l yo se egzanp demonstrasyon, pa done reyèl.",
       footer: "© 2026 DC Security Systems · Detection & Control · Beta V3.0"
     },
     fr: {
@@ -67,6 +74,13 @@
       lg_forgot_link: "Mot de passe oublié, avec un e-mail enregistré ?", rec_title: "Récupérer le mot de passe", rec_text: "Saisissez l'e-mail enregistré. Nous vous envoyons un lien pour choisir un nouveau mot de passe.", rec_send: "Envoyer le lien", rec_sent: "Si l'e-mail est enregistré, un lien vient d'être envoyé. Vérifiez votre boîte (et les spams).", rec_err: "Impossible d'envoyer le lien. Réessayez plus tard.",
       rec_new_title: "Nouveau mot de passe", rec_new_btn: "Enregistrer le mot de passe", rec_done: "Mot de passe modifié. Vous êtes connecté.",
       ow_readonly: "Lecture seule pour le support. Chaque consultation est journalisée.",
+      sub_detection: "Espace réservé aux futures technologies de détection et de surveillance de sécurité.",
+      det_notice: "Pour l'instant, il s'agit uniquement d'un espace de planification et de suivi du système. Aucune capacité de détection réelle n'existe, et aucune ne doit être prétendue sans équipement et tests appropriés.",
+      det_text: "Cet espace est réservé au futur projet de technologies de détection et de surveillance de sécurité. Rien ici n'est connecté à des caméras, capteurs ou équipements réels.",
+      det_road: "Plan futur (non réalisé)", det_item: "Élément", det_planned: "Planifié",
+      det_i_sensors: "Capteurs et équipements de détection", det_i_cameras: "Intégration de caméras autorisées", det_i_alerts: "Alertes et notifications réelles",
+      det_i_integration: "Liaison avec DC Field et Case Center", det_i_tests: "Tests terrain et validation du matériel", det_i_legal: "Revue juridique et protection des données par pays",
+      det_mock: "Note : l'image est une maquette visuelle, pas l'application qui possède déjà toutes ces fonctions. Les chiffres qui y figurent sont des exemples de démonstration, pas des données réelles.",
       footer: "© 2026 DC Security Systems · Detection & Control · Bêta V3.0"
     },
     en: {
@@ -101,6 +115,13 @@
       lg_forgot_link: "Forgot your password and have a saved email?", rec_title: "Recover password", rec_text: "Enter the email you registered. We will send a link to choose a new password.", rec_send: "Send link", rec_sent: "If the email is registered, a link was just sent. Check your inbox (and spam).", rec_err: "Could not send the link. Try again later.",
       rec_new_title: "New password", rec_new_btn: "Save password", rec_done: "Password changed. You are signed in.",
       ow_readonly: "Read-only for support. Every view is logged.",
+      sub_detection: "Reserved space for future security detection and surveillance technology.",
+      det_notice: "For now this is only a planning and system-monitoring space. No real detection capability exists, and none may be claimed without proper equipment and testing.",
+      det_text: "This space is reserved for the future security detection and surveillance technology project. Nothing here is connected to real cameras, sensors or equipment.",
+      det_road: "Future plan (not built)", det_item: "Item", det_planned: "Planned",
+      det_i_sensors: "Sensors and detection equipment", det_i_cameras: "Authorized camera integration", det_i_alerts: "Real alerts and notifications",
+      det_i_integration: "Link to DC Field and Case Center", det_i_tests: "Field tests and equipment validation", det_i_legal: "Legal review and per-country data protection",
+      det_mock: "Note: the image is a visual mockup, not the application already having all these functions. The figures in it are demonstration examples, not real data.",
       footer: "© 2026 DC Security Systems · Detection & Control · Beta V3.0"
     }
   };
