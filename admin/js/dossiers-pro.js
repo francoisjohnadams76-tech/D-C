@@ -19,6 +19,17 @@
   `;
   document.head.appendChild(style);
 
+  const TX = {
+    ht: {btn:'DC Dossiers Pro', sub:'Rechèch ak konsiltasyon dosye ki deja egziste.', close:'Fèmen', search:'Chèche yon dosye...', ref:'Referans', type:'Kalite', status:'Estati', date:'Dat', detail:'Detay', view:'Gade', none:'Pa gen dosye pou montre.', pick:'Chwazi yon dosye pou wè detay li.', info:'Enfòmasyon:', nodesc:'Pa gen deskripsyon.', phase:'Faz 1: mòd konsiltasyon sèlman. Ajout plizyè enfòmasyon nan menm dosye ap mande yon etap sekirite bazdone apa.', cfg:'Konfigirasyon pa disponib.', err:'Erè chajman: '},
+    fr: {btn:'DC Dossiers Pro', sub:'Recherche et consultation des dossiers existants.', close:'Fermer', search:'Rechercher un dossier...', ref:'Référence', type:'Type', status:'Statut', date:'Date', detail:'Détail', view:'Voir', none:'Aucun dossier à afficher.', pick:'Choisissez un dossier pour voir son détail.', info:'Informations :', nodesc:'Aucune description.', phase:'Phase 1 : consultation uniquement. Ajouter des informations à un dossier demandera une étape de sécurité base de données distincte.', cfg:'Configuration indisponible.', err:'Erreur de chargement : '},
+    en: {btn:'DC Dossiers Pro', sub:'Search and view existing case files.', close:'Close', search:'Search a case file...', ref:'Reference', type:'Type', status:'Status', date:'Date', detail:'Detail', view:'View', none:'No case files to show.', pick:'Select a case file to see its detail.', info:'Information:', nodesc:'No description.', phase:'Phase 1: view only. Adding information to a case file will need a separate database security step.', cfg:'Configuration unavailable.', err:'Loading error: '}
+  };
+  function tx(k) {
+    let l = 'ht';
+    try { l = localStorage.getItem('dc_lang') || 'ht'; } catch (e) {}
+    return (TX[l] || TX.ht)[k];
+  }
+
   let rows = [];
   let selected = null;
 
@@ -34,14 +45,14 @@
   }
 
   function showDetail() {
-    if (!selected) return '<div class="dcp-detail">Chwazi yon dosye pou wè detay li.</div>';
+    if (!selected) return '<div class="dcp-detail">'+tx('pick')+'</div>';
     return `<div class="dcp-detail">
-Referans: ${esc(selected.ref)}
-Kalite: ${esc(selected.type)}
-Estati: ${esc(selected.status)}
-Dat: ${esc(selected.created_at)}
-Enfòmasyon:
-${esc(selected.description || 'Pa gen deskripsyon.')}
+${tx('ref')}: ${esc(selected.ref)}
+${tx('type')}: ${esc(selected.type)}
+${tx('status')}: ${esc(selected.status)}
+${tx('date')}: ${esc(selected.created_at)}
+${tx('info')}
+${esc(selected.description || tx('nodesc'))}
 </div>`;
   }
 
@@ -61,28 +72,28 @@ ${esc(selected.description || 'Pa gen deskripsyon.')}
           <td>${esc(r.type)}</td>
           <td>${esc(r.status)}</td>
           <td>${esc(r.created_at)}</td>
-          <td><button data-dcp-view="${esc(r.id)}">Gade</button></td>
+          <td><button data-dcp-view="${esc(r.id)}">${tx('view')}</button></td>
         </tr>`).join('')
-      : '<tr><td colspan="5">Pa gen dosye pou montre.</td></tr>';
+      : '<tr><td colspan="5">'+tx('none')+'</td></tr>';
 
     root.innerHTML = `
       <section class="dcp-box">
         <h2>DC Dossiers Pro</h2>
-        <p>Rechèch ak konsiltasyon dosye ki deja egziste.</p>
-        <button data-dcp-close>Fèmen</button>
-        <input id="dcp-search" placeholder="Chèche yon dosye..." value="${esc(search)}">
+        <p>${tx('sub')}</p>
+        <button data-dcp-close>${tx('close')}</button>
+        <input id="dcp-search" placeholder="${tx('search')}" value="${esc(search)}">
         ${error ? `<p>${esc(error)}</p>` : ''}
         <div style="overflow-x:auto">
           <table>
             <thead><tr>
-              <th>Referans</th><th>Kalite</th>
-              <th>Estati</th><th>Dat</th><th>Detay</th>
+              <th>${tx('ref')}</th><th>${tx('type')}</th>
+              <th>${tx('status')}</th><th>${tx('date')}</th><th>${tx('detail')}</th>
             </tr></thead>
             <tbody>${table}</tbody>
           </table>
         </div>
         ${showDetail()}
-        <p>Faz 1: mòd konsiltasyon sèlman. Ajout plizyè enfòmasyon nan menm dosye ap mande yon etap sekirite bazdone apa.</p>
+        <p>${tx('phase')}</p>
       </section>`;
 
     document.getElementById('dcp-search').addEventListener('input', e => {
@@ -94,7 +105,7 @@ ${esc(selected.description || 'Pa gen deskripsyon.')}
     draw();
     try {
       const sb = window.DCClient;
-      if (!sb) throw new Error('Konfigirasyon pa disponib.');
+      if (!sb) throw new Error(tx('cfg'));
 
       const { data, error } = await sb
         .from('cases')
@@ -106,7 +117,7 @@ ${esc(selected.description || 'Pa gen deskripsyon.')}
       rows = data || [];
       draw();
     } catch (e) {
-      draw('', 'Erè chajman: ' + e.message);
+      draw('', tx('err') + e.message);
     }
   }
 
@@ -149,7 +160,7 @@ ${esc(selected.description || 'Pa gen deskripsyon.')}
     const button = document.createElement('button');
     button.id = 'dcp-launch';
     button.className = 'dcp-btn';
-    button.textContent = 'DC Dossiers Pro';
+    button.textContent = tx('btn');
     button.addEventListener('click', open);
     heading.after(button);
   }
