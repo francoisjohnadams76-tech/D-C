@@ -110,12 +110,16 @@
     return (none ? '<option value="">' + t('users_none') + '</option>' : '') + list.map(function (x) { return '<option value="' + esc(x.id) + '">' + esc(x.name) + '</option>'; }).join('');
   }
 
+  // Wòl Owner pa parèt nan okenn ekran pou lòt wòl yo (prezantasyon sèlman; sekirite a rete sou sèvè a)
+  function visibleRoles() { return role() === 'owner' ? ROLES : ROLES.filter(function (r) { return r !== 'owner'; }); }
+  function visiblePages(list) { return role() === 'owner' ? list : list.filter(function (p) { return p !== 'owner'; }); }
+
   var pages = {};
 
   pages.dashboard = function () {
     var perm = allowedPages().filter(function (p) { return p !== 'dashboard'; });
     return Promise.all([count('cases'), count('agents'), recentAudit(5)]).then(function (v) {
-      var cards = ALL_PAGES.filter(function (p) { return p !== 'dashboard'; }).map(function (p) {
+      var cards = visiblePages(ALL_PAGES).filter(function (p) { return p !== 'dashboard'; }).map(function (p) {
         if (perm.indexOf(p) >= 0) return '<button class="module" data-action="go" data-page="' + p + '"><div class="ico">' + ICONS[p] + '</div><h3>' + NAMES[p] + '</h3><p>' + t('sub_' + p) + '</p></button>';
         return '<div class="module locked" title="' + esc(t('locked')) + '"><div class="ico">🔒</div><h3>' + NAMES[p] + '</h3><p>' + t('locked') + '</p></div>';
       }).join('');
@@ -124,7 +128,7 @@
         '<div class="card"><div class="metric-label">' + t('lbl_cases') + '</div><div class="metric">' + v[0] + '</div><div class="metric-label">' + t('hint_cases') + '</div></div>' +
         '<div class="card"><div class="metric-label">' + t('lbl_agents') + '</div><div class="metric">' + v[1] + '</div><div class="metric-label">' + t('hint_agents') + '</div></div>' +
         '<div class="card"><div class="metric-label">' + t('lbl_state') + '</div><div class="metric">' + t('val_demo') + '</div><div class="metric-label">' + t('hint_state') + '</div></div></div>' +
-        '<div class="section-head"><h2>' + t('sec_modules') + '</h2><span class="tag">V3 · Beta</span></div><div class="module-grid">' + cards + '</div>' +
+        '<div class="section-head"><h2>' + t('sec_modules') + '</h2></div><div class="module-grid">' + cards + '</div>' +
         '<div class="section-head"><h2>' + t('sec_recent') + '</h2></div><div class="card">' +
         table([t('th_event'), t('th_actor'), t('th_result'), t('th_date')], auditRows(v[2], false), t('no_activity')) + '</div>';
     });
@@ -252,10 +256,10 @@
   };
 
   pages.access = function () {
-    var roles = ROLES.map(function (r) { return '<li><strong>' + t('role_' + r) + ':</strong> ' + t('rd_' + r) + '</li>'; }).join('');
-    var head = ['Module'].concat(ROLES.map(function (r) { return t('role_' + r); }));
-    var rows = ALL_PAGES.map(function (p) {
-      return '<tr><td>' + NAMES[p] + '</td>' + ROLES.map(function (r) { return ROLE_PAGES[r].indexOf(p) >= 0 ? '<td class="check">✓</td>' : '<td class="dash">—</td>'; }).join('') + '</tr>';
+    var roles = visibleRoles().map(function (r) { return '<li><strong>' + t('role_' + r) + ':</strong> ' + t('rd_' + r) + '</li>'; }).join('');
+    var head = ['Module'].concat(visibleRoles().map(function (r) { return t('role_' + r); }));
+    var rows = visiblePages(ALL_PAGES).map(function (p) {
+      return '<tr><td>' + NAMES[p] + '</td>' + visibleRoles().map(function (r) { return ROLE_PAGES[r].indexOf(p) >= 0 ? '<td class="check">✓</td>' : '<td class="dash">—</td>'; }).join('') + '</tr>';
     }).join('');
     var hint = role() === 'owner' ? '<p class="hint">' + t('ow_manage_hint') + '</p>' : '';
     return Promise.resolve('<div class="card"><h2>Access Control</h2><p class="muted">' + t('access_text') + '</p><ul>' + roles + '</ul><h3>' + t('access_matrix') + '</h3>' +
@@ -272,7 +276,7 @@
   };
 
   pages.network = function () {
-    var ro = ROLES.filter(function (r) { return r !== role(); }).map(function (r) { return '<option value="' + r + '">' + t('role_' + r) + '</option>'; }).join('');
+    var ro = visibleRoles().filter(function (r) { return r !== role(); }).map(function (r) { return '<option value="' + r + '">' + t('role_' + r) + '</option>'; }).join('');
     return sb.from('messages').select('from_label,body,created_at').eq('to_role', role()).order('created_at', { ascending: false }).limit(50).then(function (r) {
       failIf(r);
       var list = (r.data || []).length ? r.data.map(function (m) { return '<div class="msg"><small>' + t('net_from') + ': ' + esc(m.from_label) + ' · ' + esc(fmtDate(m.created_at)) + '</small>' + esc(m.body) + '</div>'; }).join('') : '<p class="muted">' + t('net_empty') + '</p>';
@@ -324,16 +328,8 @@
   function brand() { return '<div class="brand"><div class="logo">DC</div><div><strong>DC SECURITY SYSTEMS</strong><small>Detection &amp; Control</small></div></div>'; }
 
   function publicView() {
-    var cards = ALL_PAGES.filter(function (p) { return p !== 'dashboard'; }).map(function (p) {
-      return '<div class="module"><div class="ico">' + ICONS[p] + '</div><h3>' + NAMES[p] + '</h3><p>' + t('sub_' + p) + '</p></div>';
-    }).join('');
-    return '<div class="pub" id="pubTop"><header class="pub-top">' + brand() + langSwitch() + '</header>' +
-      '<section class="pub-hero"><div class="eyebrow">Detection &amp; Control</div><h1>' + t('pub_title') + '</h1><p class="sub">' + t('pub_text') + '</p><div class="notice">' + t('pub_notice') + '</div></section>' +
-      '<div class="section-head" id="pubModules"><h2>' + t('sec_modules') + '</h2><span class="tag">V3 · Beta</span></div><div class="module-grid">' + cards + '</div>' +
-      '<footer>' + t('footer') + '</footer></div>' +
+    return '<div class="pub pub-min" id="pubTop"><header class="pub-top">' + brand() + '</header></div>' +
       '<nav class="pubbar" aria-label="DC">' +
-      '<button data-action="scrolltop"><span>▦</span>' + t('pub_home') + '</button>' +
-      '<button data-action="scrollmodules"><span>▣</span>' + t('pub_modules') + '</button>' +
       '<button data-action="openlogin" data-tab="activate"><span>✦</span>' + t('btn_activate') + '</button>' +
       '<button class="primary" data-action="openlogin" data-tab="signin"><span>🔑</span>' + t('btn_login') + '</button></nav>';
   }
@@ -356,7 +352,7 @@
         '<label for="lgPass2">' + t('lg_pass2') + '</label><input id="lgPass2" name="password2" type="password" autocomplete="new-password">' +
         '<p class="hint" id="lgMsg">' + esc(msg || '') + '</p><div class="actions" style="margin-top:10px"><button class="btn" type="button" data-action="closemodal">' + t('lg_close') + '</button><button class="btn primary" type="submit">' + t('lg_btn_act') + '</button></div></form>';
     }
-    return '<div class="modal" role="dialog" aria-modal="true"><h2>' + t(act ? 'lg_title_act' : 'lg_title_in') + '</h2>' + tabs + form + '</div>';
+    return '<div class="modal" role="dialog" aria-modal="true">' + langSwitch() + '<h2>' + t(act ? 'lg_title_act' : 'lg_title_in') + '</h2>' + tabs + form + '<p class="hint">' + t('pub_notice') + '</p></div>';
   }
   function openLogin(tab) {
     S.loginTab = tab === 'activate' ? 'activate' : 'signin';
@@ -416,7 +412,7 @@
       '<div class="top"><div><div class="eyebrow">DC Security Systems</div><h1>' + NAMES[S.page] + '</h1><p class="sub">' + t('sub_' + S.page) + '</p></div>' +
       '<div class="top-right">' + langSwitch() + '<div class="userchip">' + t('signed_as') + '<strong>' + esc(userLabel()) + ' · ' + t('role_' + role()) + '</strong></div>' +
       '<button class="btn" data-action="logout">' + t('logout') + '</button><div class="status">' + t('demo_badge') + '</div></div></div>' +
-      '<section class="page active" id="body"><p class="muted">' + t('loading') + '</p></section><footer>' + t('footer') + '</footer></main></div><nav class="mobilebar">' + mobile + '</nav>';
+      '<section class="page active" id="body"><p class="muted">' + t('loading') + '</p></section></main></div><nav class="mobilebar">' + mobile + '</nav>';
   }
   function welcomeHtml() {
     if (!S.welcome) return '';

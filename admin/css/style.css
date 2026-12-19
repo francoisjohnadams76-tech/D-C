@@ -65,3 +65,4 @@ button.module:hover{border-color:#31506a;background:#14283d}
 .module{text-align:left;color:inherit;font:inherit}button.module{cursor:pointer}button.module:hover{border-color:#31506a;background:#14283d}
 :focus-visible{outline:2px solid var(--blue);outline-offset:2px}
 @media(max-width:650px){.pubbar button{font-size:11px}}
+.pub-min{padding-bottom:0}.modal .langsw{justify-content:flex-end;margin-bottom:8px}
