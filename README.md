@@ -2,7 +2,7 @@
 
 Platfòm pou jere operasyon sekirite, rapò, depatman ak kominikasyon nan yon sèl sistèm.
 
-## Eta aktyèl (pwototip, pa gen backend)
+## Eta aktyèl (Field = pwototip san backend; admin = Supabase, Beta V3)
 
 | Chemen | Kontni | Eta |
 |---|---|---|
@@ -42,3 +42,11 @@ Règ travay: pa efase fonksyon ki egziste, travay etap pa etap, teste chak modil
 - Sekirite: Row Level Security sou tout tab. Owner pa gen aksè ak dosye operasyonèl. `audit_log` se append-only (pa gen update/delete, menm pou Owner).
 - Nouvo kont kreye enaktif. Se Owner ki ba yo wòl (Access Control → "Bay yon wòl").
 - Limit plan Free: pwojè pause apre 1 semèn san aktivite, pa gen backup otomatik. Pase sou plan peye anvan done reyèl kliyan.
+
+### V3 — Koneksyon pa kòd ak konsòl Owner
+- Paj piblik la pa gen panèl koneksyon; bouton **Konekte / Aktive kòd** yo nan ba anba a.
+- Koneksyon = kòd 10 karaktè (lèt + chif) + modpas. Anndan, kòd la vin yon idantifyan `<kòd>@dc-login.invalid` nan Supabase Auth (pa gen vrè imèl).
+- Owner jenere kòd pou lòt wòl yo; moun nan aktive kòd la epi chwazi modpas li (Edge Function `redeem-code`, kle `service_role` pa janm nan navigatè a).
+- Owner wè tout done òganizasyon an, men **chak lekti Owner anrejistre nan odit** (`owner_access`) epi Central ka wè l. Pa gen aksè kache.
+- Dezaktive "Allow new users to sign up" nan Supabase (Authentication → Sign In / Providers).
+- Pa teste ak vrè GoTrue ankò: premye koneksyon an se tès reyèl la.

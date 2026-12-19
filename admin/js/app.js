@@ -1,8 +1,9 @@
-/* DC Security Systems — dashboard administratif V2 (Supabase: login reyèl + baz done + RLS) */
+/* DC Security Systems — dashboard administratif V3
+   Paj piblik + koneksyon pa kòd (lèt+chif) + konsòl Owner. Backend: Supabase (Auth + Postgres + RLS + Edge Function). */
 (function () {
   'use strict';
 
-  var VERSION = '2.0.0-beta';
+  var VERSION = '3.0.0-beta';
   var LANGS = ['ht', 'fr', 'en'];
   var LOCALES = { ht: 'fr-FR', fr: 'fr-FR', en: 'en-US' };
   var ROLES = ['owner', 'central', 'department', 'station', 'field'];
@@ -15,7 +16,7 @@
   var WS_PAGES = ['dashboard', 'owner', 'central', 'department', 'station', 'field'];
   var OPS_PAGES = ['cases', 'agents', 'access', 'audit', 'network', 'assistant', 'health'];
   var ALL_PAGES = WS_PAGES.concat(OPS_PAGES);
-  // Sa a sèlman kontwole meni yo. Vrè pwoteksyon an se règ RLS sou sèvè a.
+  // Sa a sèlman kontwole meni yo. Vrè pwoteksyon an se règ RLS ak fonksyon sou sèvè a.
   var ROLE_PAGES = {
     owner: ['dashboard', 'owner', 'access', 'audit', 'network', 'assistant', 'health'],
     central: ['dashboard', 'central', 'department', 'station', 'cases', 'agents', 'audit', 'network', 'assistant', 'health'],
@@ -23,11 +24,13 @@
     station: ['dashboard', 'station', 'cases', 'agents', 'network', 'assistant'],
     field: ['dashboard', 'field', 'cases', 'network', 'assistant']
   };
+  var HOME = { owner: 'owner', central: 'central', department: 'department', station: 'station', field: 'field' };
   var CASE_TYPES = ['info', 'report', 'assist'];
   var CASE_STATUS = ['pending', 'review', 'closed'];
   var CAN_CREATE_CASE = ['central', 'department', 'station', 'field'];
   var CAN_ADVANCE_CASE = ['central', 'department', 'station'];
   var CAN_TOGGLE_AGENT = ['central', 'department', 'station'];
+  var LOGIN_DOMAIN = '@dc-login.invalid'; // idantifyan entèn: pa gen imèl reyèl
   var K_LANG = 'dc_lang';
 
   function $(sel) { return document.querySelector(sel); }
@@ -38,6 +41,9 @@
   }
   function lsGet(k, d) { try { var v = localStorage.getItem(k); return v == null ? d : v; } catch (e) { return d; } }
   function lsSet(k, v) { try { localStorage.setItem(k, v); } catch (e) {} }
+  function normCode(s) { return String(s || '').toUpperCase().replace(/[^A-Z0-9]/g, ''); }
+  function toEmail(code) { return normCode(code).toLowerCase() + LOGIN_DOMAIN; }
+  function fmtCode(c) { c = normCode(c); return c.length === 10 ? c.slice(0, 5) + '-' + c.slice(5) : c; }
 
   if (!window.supabase || !window.DC_CONFIG) {
     document.getElementById('root').innerHTML = '<div class="login"><div class="login-card"><h1>DC Security Systems</h1><p class="muted">Pa t kapab chaje Supabase. Verifye koneksyon entènèt la epi rafrechi paj la.</p></div></div>';
@@ -49,8 +55,8 @@
 
   var S = {
     lang: LANGS.indexOf(lsGet(K_LANG, 'ht')) >= 0 ? lsGet(K_LANG, 'ht') : 'ht',
-    user: null, profile: null, booting: true, mode: 'signin', authMsg: '', busy: false,
-    page: 'dashboard', chat: [], tok: 0
+    user: null, profile: null, booting: true, busy: false,
+    page: 'dashboard', chat: [], tok: 0, welcome: null, newCode: null, ownerUsers: {}, loginTab: 'signin'
   };
 
   function t(key) {
@@ -64,25 +70,31 @@
   function role() { return S.profile ? S.profile.role : null; }
   function allowedPages() { return ROLE_PAGES[role()] || []; }
   function can(page) { return allowedPages().indexOf(page) >= 0; }
-  function userLabel() { return (S.profile && S.profile.display_name) || (S.user && S.user.email) || ''; }
+  function userLabel() { return (S.profile && S.profile.display_name) || (S.profile && S.profile.login_code ? fmtCode(S.profile.login_code) : ''); }
   function isActive() { return !!(S.profile && S.profile.active && S.profile.org_id); }
 
   function audit(event, result, detail) {
     try { sb.rpc('log_event', { p_event: event, p_result: result || 'ok', p_detail: detail || '' }).then(function () {}, function () {}); } catch (e) {}
   }
 
-  // ---------- Paj yo (chak youn retounen yon Promise<html>) ----------
+  // ---------- Èd pou paj yo ----------
   function statusPill(s) {
     var cls = s === 'pending' ? 'yellow' : (s === 'closed' ? 'green' : '');
     return '<span class="pill ' + cls + '">' + t('st_' + s) + '</span>';
   }
-  function resPill(r) { return r === 'ok' ? '<span class="pill green">' + t('res_ok') + '</span>' : '<span class="pill red">' + t('res_denied') + '</span>'; }
+  function resPill(r) {
+    if (r === 'ok') return '<span class="pill green">' + t('res_ok') + '</span>';
+    if (r === 'error') return '<span class="pill yellow">' + t('res_error') + '</span>';
+    return '<span class="pill red">' + t('res_denied') + '</span>';
+  }
   function evName(e) { var k = 'ev_' + e; var v = t(k); return v === k ? e : v; }
-  function failIf(res) { if (res.error) throw new Error(res.error.message); return res; }
+  function failIf(res) { if (res && res.error) throw new Error(res.error.message); return res; }
   function count(table) { return sb.from(table).select('id', { count: 'exact', head: true }).then(function (r) { return r.error ? 0 : (r.count || 0); }); }
-
+  function table(head, rows, empty) {
+    return '<div class="table-wrap"><table><thead><tr>' + head.map(function (h) { return '<th>' + h + '</th>'; }).join('') + '</tr></thead><tbody>' +
+      (rows || '<tr><td colspan="' + head.length + '" class="muted">' + empty + '</td></tr>') + '</tbody></table></div>';
+  }
   function auditRows(list, withDetail) {
-    if (!list.length) return '<tr><td colspan="4" class="muted">' + t('no_activity') + '</td></tr>';
     return list.map(function (e) {
       return '<tr><td>' + esc(evName(e.event)) + (withDetail && e.detail ? ' <span class="muted">· ' + esc(e.detail) + '</span>' : '') +
         '</td><td>' + esc(e.actor_label) + '</td><td>' + resPill(e.result) + '</td><td>' + esc(fmtDate(e.created_at)) + '</td></tr>';
@@ -90,6 +102,9 @@
   }
   function recentAudit(n) {
     return sb.from('audit_log').select('event,actor_label,result,detail,created_at').order('created_at', { ascending: false }).limit(n).then(function (r) { failIf(r); return r.data || []; });
+  }
+  function opts(list, none) {
+    return (none ? '<option value="">' + t('users_none') + '</option>' : '') + list.map(function (x) { return '<option value="' + esc(x.id) + '">' + esc(x.name) + '</option>'; }).join('');
   }
 
   var pages = {};
@@ -106,21 +121,90 @@
         '<div class="card"><div class="metric-label">' + t('lbl_cases') + '</div><div class="metric">' + v[0] + '</div><div class="metric-label">' + t('hint_cases') + '</div></div>' +
         '<div class="card"><div class="metric-label">' + t('lbl_agents') + '</div><div class="metric">' + v[1] + '</div><div class="metric-label">' + t('hint_agents') + '</div></div>' +
         '<div class="card"><div class="metric-label">' + t('lbl_state') + '</div><div class="metric">' + t('val_demo') + '</div><div class="metric-label">' + t('hint_state') + '</div></div></div>' +
-        '<div class="section-head"><h2>' + t('sec_modules') + '</h2><span class="tag">V2 · Beta</span></div><div class="module-grid">' + cards + '</div>' +
-        '<div class="section-head"><h2>' + t('sec_recent') + '</h2></div>' +
-        '<div class="card table-wrap"><table><thead><tr><th>' + t('th_event') + '</th><th>' + t('th_actor') + '</th><th>' + t('th_result') + '</th><th>' + t('th_date') + '</th></tr></thead><tbody>' + auditRows(v[2], false) + '</tbody></table></div>';
+        '<div class="section-head"><h2>' + t('sec_modules') + '</h2><span class="tag">V3 · Beta</span></div><div class="module-grid">' + cards + '</div>' +
+        '<div class="section-head"><h2>' + t('sec_recent') + '</h2></div><div class="card">' +
+        table([t('th_event'), t('th_actor'), t('th_result'), t('th_date')], auditRows(v[2], false), t('no_activity')) + '</div>';
     });
   };
 
+  // ----- Konsòl Owner -----
+  function codeStatusPill(s) { return '<span class="pill ' + (s === 'active' ? 'green' : (s === 'used' ? '' : 'yellow')) + '">' + t('cs_' + s) + '</span>'; }
   pages.owner = function () {
-    var items = [1, 2, 3, 4, 5].map(function (i) { return '<li>' + t('owner_r' + i) + '</li>'; }).join('');
-    return Promise.resolve('<div class="notice">' + t('owner_notice') + '</div><div class="grid">' +
-      '<div class="card"><div class="metric">' + t('val_demo') + '</div><div class="metric-label">' + t('lic_status') + '</div></div>' +
-      '<div class="card"><div class="metric">V' + esc(VERSION.split('-')[0]) + '</div><div class="metric-label">' + t('lic_version') + '</div></div>' +
-      '<div class="card"><div class="metric">—</div><div class="metric-label">' + t('lic_clients') + '</div></div>' +
-      '<div class="card"><div class="metric">Supabase</div><div class="metric-label">' + t('lic_backend') + '</div></div></div>' +
-      '<div class="card"><h2>' + t('owner_resp') + '</h2><ul>' + items + '</ul></div>');
+    return Promise.all([
+      sb.rpc('owner_overview'), sb.rpc('owner_list_codes'), sb.rpc('admin_list_users'),
+      sb.from('departments').select('id,name').order('name'), sb.from('stations').select('id,name').order('name')
+    ]).then(function (v) {
+      v.forEach(failIf);
+      var ov = v[0].data || {}, codes = v[1].data || [], users = v[2].data || [], depts = v[3].data || [], stns = v[4].data || [];
+      var dn = {}, sn = {}; depts.forEach(function (d) { dn[d.id] = d.name; }); stns.forEach(function (s) { sn[s.id] = s.name; });
+      S.ownerUsers = {}; users.forEach(function (u) { S.ownerUsers[u.id] = u; });
+      var me = S.user.id;
+
+      var metrics = [['ow_m_users', ov.active_users + '/' + ov.users], ['ow_m_codes', ov.codes_active], ['ow_m_cases', ov.cases], ['ow_m_reports', ov.reports], ['ow_m_msgs', ov.messages], ['ow_m_fail', ov.failed_redeems_24h]]
+        .map(function (m) { return '<div class="card"><div class="metric-label">' + t(m[0]) + '</div><div class="metric">' + esc(m[1]) + '</div></div>'; }).join('');
+
+      var roleOpts = ROLES.map(function (r) { return '<option value="' + r + '">' + t('role_' + r) + '</option>'; }).join('');
+      var newBox = '';
+      if (S.newCode) {
+        newBox = '<div class="card codebox"><div class="metric-label">' + t('ow_code_new') + (S.newCode.label ? ' · ' + esc(S.newCode.label) : '') + '</div>' +
+          '<div class="bigcode mono" id="newCodeText">' + esc(fmtCode(S.newCode.code)) + '</div>' +
+          '<div class="actions"><button class="btn primary" data-action="copy" data-text="' + esc(fmtCode(S.newCode.code)) + '">' + t('ow_copy') + '</button></div>' +
+          '<p class="hint">' + t('ow_code_help') + '</p></div>';
+      }
+      var gen = '<div class="card"><h3>' + t('ow_gen_title') + '</h3><form data-form="gencode"><div class="form-grid">' +
+        '<div><label for="gcName">' + t('ow_gen_name') + '</label><input id="gcName" name="name" maxlength="60"></div>' +
+        '<div><label for="gcRole">' + t('users_role') + '</label><select id="gcRole" name="role">' + roleOpts + '</select></div>' +
+        '<div><label for="gcDept">' + t('users_dept') + '</label><select id="gcDept" name="dept">' + opts(depts, true) + '</select></div>' +
+        '<div><label for="gcStn">' + t('users_station') + '</label><select id="gcStn" name="station">' + opts(stns, true) + '</select></div>' +
+        '<div><label for="gcDays">' + t('ow_gen_days') + '</label><input id="gcDays" name="days" type="number" min="1" max="30" value="7"></div></div>' +
+        '<p class="hint" id="gcMsg"></p><div class="actions" style="margin-top:10px"><button class="btn primary" type="submit">' + t('ow_gen_btn') + '</button></div></form></div>';
+
+      var codeRows = codes.map(function (c) {
+        var act = c.status === 'active' ? '<button class="btn" data-action="copy" data-text="' + esc(fmtCode(c.code)) + '">' + t('ow_copy') + '</button> <button class="btn" data-action="revokecode" data-id="' + esc(c.id) + '">' + t('ow_revoke') + '</button>' : '<span class="muted">—</span>';
+        var shown = c.status === 'active' ? '<span class="mono">' + esc(fmtCode(c.code)) + '</span>' : '<span class="mono muted">' + esc(fmtCode(c.code).slice(0, 3)) + '•••••••</span>';
+        return '<tr><td>' + shown + (c.is_reset ? ' <span class="pill">' + t('ow_reset_tag') + '</span>' : '') + '</td><td>' + t('role_' + c.role) + '</td><td>' + esc(c.display_name || '—') + '</td><td>' + esc(dn[c.department_id] || '—') + ' / ' + esc(sn[c.station_id] || '—') + '</td><td>' + codeStatusPill(c.status) + '</td><td>' + esc(fmtDate(c.expires_at)) + '</td><td>' + act + '</td></tr>';
+      }).join('');
+
+      var userRows = users.map(function (u) {
+        var self = u.id === me;
+        var rsel = '<select data-user-role="' + esc(u.id) + '"' + (self ? ' disabled' : '') + '>' + ROLES.map(function (r) { return '<option value="' + r + '"' + (r === u.role ? ' selected' : '') + '>' + t('role_' + r) + '</option>'; }).join('') + '</select>';
+        var chk = '<input type="checkbox" data-user-active="' + esc(u.id) + '"' + (u.active ? ' checked' : '') + (self ? ' disabled' : '') + ' style="width:auto">';
+        var act = self ? '<span class="muted">—</span>' : '<button class="btn" data-action="usersave" data-id="' + esc(u.id) + '">' + t('ow_save') + '</button> <button class="btn" data-action="resetuser" data-id="' + esc(u.id) + '">' + t('ow_reset') + '</button>';
+        return '<tr><td>' + esc(u.display_name || '—') + '</td><td><span class="mono">' + esc(u.login_code ? fmtCode(u.login_code) : '—') + '</span></td><td>' + rsel + '</td><td>' + esc(dn[u.department_id] || '—') + ' / ' + esc(sn[u.station_id] || '—') + '</td><td>' + chk + '</td><td>' + act + '</td></tr>';
+      }).join('');
+
+      var kinds = ['cases', 'reports', 'messages', 'agents'];
+      var kindBtn = kinds.map(function (k) { return '<button class="btn" data-action="ownerread" data-kind="' + k + '">' + t('ow_kind_' + (k === 'messages' ? 'msgs' : k)) + '</button>'; }).join(' ');
+      var problems = (ov.problems || []);
+      var probRows = problems.map(function (e) {
+        return '<tr><td>' + esc(evName(e.event)) + (e.detail ? ' <span class="muted">· ' + esc(e.detail) + '</span>' : '') + '</td><td>' + esc(e.actor_label) + '</td><td>' + resPill(e.result) + '</td><td>' + esc(fmtDate(e.created_at)) + '</td></tr>';
+      }).join('');
+
+      return '<div class="notice">' + t('owner_notice') + '</div><div class="grid">' + metrics + '</div>' + gen + newBox +
+        '<div class="section-head"><h2>' + t('ow_codes') + '</h2></div><div class="card">' + table([t('th_code'), t('th_role'), t('th_name'), t('users_dept') + ' / ' + t('users_station'), t('th_status'), t('th_expires'), t('th_action')], codeRows, t('ow_no_codes')) + '</div>' +
+        '<div class="section-head"><h2>' + t('ow_users') + '</h2></div><div class="card">' + table([t('th_name'), t('th_code'), t('th_role'), t('users_dept') + ' / ' + t('users_station'), t('th_active'), t('th_action')], userRows, t('no_activity')) + '</div>' +
+        '<div class="section-head"><h2>' + t('ow_data_title') + '</h2></div><div class="card"><p class="muted">' + t('ow_data_note') + '</p><div class="actions">' + kindBtn + '</div><div id="ownerData" style="margin-top:12px"></div></div>' +
+        '<div class="section-head"><h2>' + t('ow_problems') + '</h2></div><div class="card">' + table([t('th_event'), t('th_actor'), t('th_result'), t('th_date')], probRows, t('ow_no_problems')) + '</div>';
+    });
   };
+
+  function ownerTable(kind, rows) {
+    var body;
+    if (kind === 'cases') body = table([t('th_ref'), t('th_type'), t('th_status'), t('th_desc'), t('th_author'), t('th_date')], rows.map(function (r) {
+      return '<tr><td>' + esc(r.ref) + '</td><td>' + t('type_' + r.type) + '</td><td>' + statusPill(r.status) + '</td><td>' + esc(r.description) + '</td><td>' + esc(r.author || '—') + '</td><td>' + esc(fmtDate(r.created_at)) + '</td></tr>';
+    }).join(''), t('empty_cases'));
+    else if (kind === 'reports') body = table([t('th_author'), t('net_msg'), t('th_date')], rows.map(function (r) {
+      return '<tr><td>' + esc(r.author || '—') + '</td><td>' + esc(r.body) + '</td><td>' + esc(fmtDate(r.created_at)) + '</td></tr>';
+    }).join(''), t('field_empty'));
+    else if (kind === 'messages') body = table([t('net_from'), t('th_to'), t('net_msg'), t('th_date')], rows.map(function (r) {
+      return '<tr><td>' + esc(r.from_label) + '</td><td>' + t('role_' + r.to_role) + '</td><td>' + esc(r.body) + '</td><td>' + esc(fmtDate(r.created_at)) + '</td></tr>';
+    }).join(''), t('net_empty'));
+    else body = table([t('th_agent'), t('th_avail'), t('th_tasks')], rows.map(function (r) {
+      return '<tr><td>' + esc(r.name) + '</td><td>' + (r.busy ? t('av_busy') : t('av_available')) + '</td><td>' + r.tasks + '</td></tr>';
+    }).join(''), t('no_activity'));
+    return body;
+  }
+
   pages.central = function () { return Promise.resolve('<div class="card"><h2>DC Central</h2><p class="muted">' + t('central_text') + '</p><div class="notice">' + t('central_notice') + '</div></div>'); };
   pages.department = function () { return Promise.resolve('<div class="card"><h2>DC Department</h2><p class="muted">' + t('department_text') + '</p><p>' + t('department_note') + '</p></div>'); };
   pages.station = function () { return Promise.resolve('<div class="card"><h2>DC Station</h2><p class="muted">' + t('station_text') + '</p><p>' + t('station_note') + '</p></div>'); };
@@ -140,14 +224,14 @@
     return sb.from('cases').select('id,ref,type,status,description,created_at').order('created_at', { ascending: false }).limit(100).then(function (r) {
       failIf(r);
       var canAdv = CAN_ADVANCE_CASE.indexOf(role()) >= 0;
-      var rows = (r.data || []).length ? r.data.map(function (c) {
+      var rows = (r.data || []).map(function (c) {
         var next = CASE_STATUS.indexOf(c.status) < CASE_STATUS.length - 1;
         var act = (canAdv && next) ? '<button class="btn" data-action="advance" data-id="' + esc(c.id) + '" data-status="' + esc(c.status) + '">' + t('advance') + '</button>' : '<span class="muted">—</span>';
         return '<tr><td>' + esc(c.ref) + '</td><td>' + t('type_' + c.type) + '</td><td>' + statusPill(c.status) + '</td><td>' + esc(c.description) + '</td><td>' + esc(fmtDate(c.created_at)) + '</td><td>' + act + '</td></tr>';
-      }).join('') : '<tr><td colspan="6" class="muted">' + t('empty_cases') + '</td></tr>';
+      }).join('');
       var btn = CAN_CREATE_CASE.indexOf(role()) >= 0 ? '<button class="btn primary" data-action="newcase">' + t('new_case') + '</button>' : '';
-      return '<div class="notice">' + t('cases_notice') + '</div><div class="section-head"><h2>Case Center</h2>' + btn + '</div>' +
-        '<div class="card table-wrap"><table><thead><tr><th>' + t('th_ref') + '</th><th>' + t('th_type') + '</th><th>' + t('th_status') + '</th><th>' + t('th_desc') + '</th><th>' + t('th_created') + '</th><th>' + t('th_action') + '</th></tr></thead><tbody>' + rows + '</tbody></table></div>';
+      return '<div class="notice">' + t('cases_notice') + '</div><div class="section-head"><h2>Case Center</h2>' + btn + '</div><div class="card">' +
+        table([t('th_ref'), t('th_type'), t('th_status'), t('th_desc'), t('th_created'), t('th_action')], rows, t('empty_cases')) + '</div>';
     });
   };
 
@@ -159,40 +243,20 @@
         var pill = a.busy ? '<span class="pill yellow">' + t('av_busy') + '</span>' : '<span class="pill green">' + t('av_available') + '</span>';
         var act = canTog ? '<button class="btn" data-action="toggleagent" data-id="' + esc(a.id) + '" data-busy="' + (a.busy ? '1' : '0') + '">' + t('toggle') + '</button>' : '<span class="muted">—</span>';
         return '<tr><td>' + esc(a.name) + '</td><td>' + pill + '</td><td>' + a.tasks + '</td><td>' + act + '</td></tr>';
-      }).join('') || '<tr><td colspan="4" class="muted">' + t('no_activity') + '</td></tr>';
-      return '<div class="card"><h2>Agent Center</h2><p class="muted">' + t('agents_text') + '</p><div class="table-wrap"><table><thead><tr><th>' + t('th_agent') + '</th><th>' + t('th_avail') + '</th><th>' + t('th_tasks') + '</th><th>' + t('th_action') + '</th></tr></thead><tbody>' + rows + '</tbody></table></div></div>';
+      }).join('');
+      return '<div class="card"><h2>Agent Center</h2><p class="muted">' + t('agents_text') + '</p>' + table([t('th_agent'), t('th_avail'), t('th_tasks'), t('th_action')], rows, t('no_activity')) + '</div>';
     });
   };
 
-  function matrixHtml() {
-    var head = '<th>Module</th>' + ROLES.map(function (r) { return '<th>' + t('role_' + r) + '</th>'; }).join('');
+  pages.access = function () {
+    var roles = ROLES.map(function (r) { return '<li><strong>' + t('role_' + r) + ':</strong> ' + t('rd_' + r) + '</li>'; }).join('');
+    var head = ['Module'].concat(ROLES.map(function (r) { return t('role_' + r); }));
     var rows = ALL_PAGES.map(function (p) {
       return '<tr><td>' + NAMES[p] + '</td>' + ROLES.map(function (r) { return ROLE_PAGES[r].indexOf(p) >= 0 ? '<td class="check">✓</td>' : '<td class="dash">—</td>'; }).join('') + '</tr>';
     }).join('');
-    return '<h3>' + t('access_matrix') + '</h3><div class="table-wrap"><table><thead><tr>' + head + '</tr></thead><tbody>' + rows + '</tbody></table></div>';
-  }
-  pages.access = function () {
-    var roles = ROLES.map(function (r) { return '<li><strong>' + t('role_' + r) + ':</strong> ' + t('rd_' + r) + '</li>'; }).join('');
-    var base = '<div class="card"><h2>Access Control</h2><p class="muted">' + t('access_text') + '</p><ul>' + roles + '</ul>' + matrixHtml() + '<div class="notice">' + t('access_notice') + '</div></div>';
-    if (role() !== 'owner') return Promise.resolve(base);
-    return Promise.all([sb.rpc('admin_list_users'), sb.from('departments').select('id,name').order('name'), sb.from('stations').select('id,name').order('name')]).then(function (v) {
-      failIf(v[0]); failIf(v[1]); failIf(v[2]);
-      var dn = {}, sn = {};
-      v[1].data.forEach(function (d) { dn[d.id] = d.name; }); v[2].data.forEach(function (s) { sn[s.id] = s.name; });
-      var rows = (v[0].data || []).map(function (u) {
-        return '<tr><td>' + esc(u.display_name || '—') + '</td><td>' + esc(u.email) + '</td><td>' + t('role_' + u.role) + '</td><td>' + esc(dn[u.department_id] || '—') + '</td><td>' + esc(sn[u.station_id] || '—') + '</td><td>' + (u.active ? '<span class="pill green">' + t('yes') + '</span>' : '<span class="pill yellow">' + t('no') + '</span>') + '</td></tr>';
-      }).join('');
-      var ro = ROLES.map(function (r) { return '<option value="' + r + '">' + t('role_' + r) + '</option>'; }).join('');
-      var dopt = '<option value="">' + t('users_none') + '</option>' + v[1].data.map(function (d) { return '<option value="' + esc(d.id) + '">' + esc(d.name) + '</option>'; }).join('');
-      var sopt = '<option value="">' + t('users_none') + '</option>' + v[2].data.map(function (s) { return '<option value="' + esc(s.id) + '">' + esc(s.name) + '</option>'; }).join('');
-      return base + '<div class="section-head"><h2>' + t('users_title') + '</h2></div><div class="card table-wrap"><table><thead><tr><th>' + t('th_name') + '</th><th>' + t('th_email') + '</th><th>' + t('th_role') + '</th><th>' + t('users_dept') + '</th><th>' + t('users_station') + '</th><th>' + t('th_active') + '</th></tr></thead><tbody>' + rows + '</tbody></table></div>' +
-        '<div class="section-head"><h2>' + t('users_assign') + '</h2></div><div class="card"><form data-form="assign">' +
-        '<label for="asEmail">' + t('users_email') + '</label><input id="asEmail" name="email" type="email" required>' +
-        '<div class="form-grid"><div><label for="asName">' + t('auth_name') + '</label><input id="asName" name="name" maxlength="60"></div><div><label for="asRole">' + t('users_role') + '</label><select id="asRole" name="role">' + ro + '</select></div>' +
-        '<div><label for="asDept">' + t('users_dept') + '</label><select id="asDept" name="dept">' + dopt + '</select></div><div><label for="asStn">' + t('users_station') + '</label><select id="asStn" name="station">' + sopt + '</select></div></div>' +
-        '<label><input type="checkbox" name="active" checked style="width:auto"> ' + t('users_active') + '</label><p class="hint" id="asMsg"></p>' +
-        '<div class="actions" style="margin-top:10px"><button class="btn primary" type="submit">' + t('users_save') + '</button></div></form></div>';
-    });
+    var hint = role() === 'owner' ? '<p class="hint">' + t('ow_manage_hint') + '</p>' : '';
+    return Promise.resolve('<div class="card"><h2>Access Control</h2><p class="muted">' + t('access_text') + '</p><ul>' + roles + '</ul><h3>' + t('access_matrix') + '</h3>' +
+      table(head, rows, '') + hint + '<div class="notice">' + t('access_notice') + '</div></div>');
   };
 
   pages.audit = function () {
@@ -200,17 +264,17 @@
       failIf(r); S.auditCache = r.data || [];
       var exp = (role() === 'owner' || role() === 'central') ? '<button class="btn" data-action="export">' + t('export_csv') + '</button>' : '';
       return '<div class="card"><div class="section-head" style="margin-top:0"><h2>Audit &amp; Reports</h2>' + exp + '</div><p class="muted">' + t('audit_text') + '</p>' +
-        '<div class="table-wrap"><table><thead><tr><th>' + t('th_event') + '</th><th>' + t('th_actor') + '</th><th>' + t('th_result') + '</th><th>' + t('th_date') + '</th></tr></thead><tbody>' + auditRows(S.auditCache, true) + '</tbody></table></div><div class="notice">' + t('audit_note') + '</div></div>';
+        table([t('th_event'), t('th_actor'), t('th_result'), t('th_date')], auditRows(S.auditCache, true), t('no_activity')) + '<div class="notice">' + t('audit_note') + '</div></div>';
     });
   };
 
   pages.network = function () {
-    var opts = ROLES.filter(function (r) { return r !== role(); }).map(function (r) { return '<option value="' + r + '">' + t('role_' + r) + '</option>'; }).join('');
+    var ro = ROLES.filter(function (r) { return r !== role(); }).map(function (r) { return '<option value="' + r + '">' + t('role_' + r) + '</option>'; }).join('');
     return sb.from('messages').select('from_label,body,created_at').eq('to_role', role()).order('created_at', { ascending: false }).limit(50).then(function (r) {
       failIf(r);
       var list = (r.data || []).length ? r.data.map(function (m) { return '<div class="msg"><small>' + t('net_from') + ': ' + esc(m.from_label) + ' · ' + esc(fmtDate(m.created_at)) + '</small>' + esc(m.body) + '</div>'; }).join('') : '<p class="muted">' + t('net_empty') + '</p>';
       return '<div class="card"><h2>DC Network</h2><p class="muted">' + t('net_text') + '</p><div class="notice">' + t('net_notice') + '</div>' +
-        '<form data-form="msg"><label for="netTo">' + t('net_to') + '</label><select id="netTo" name="to">' + opts + '</select>' +
+        '<form data-form="msg"><label for="netTo">' + t('net_to') + '</label><select id="netTo" name="to">' + ro + '</select>' +
         '<label for="netMsg">' + t('net_msg') + '</label><textarea id="netMsg" name="text" maxlength="500"></textarea><p class="hint" id="netHint"></p>' +
         '<div class="actions" style="margin-top:10px"><button class="btn primary" type="submit">' + t('net_send') + '</button></div></form></div>' +
         '<div class="section-head"><h2>' + t('net_inbox') + '</h2></div><div class="card">' + list + '</div>';
@@ -232,29 +296,93 @@
       return '<div class="card"><h2>System Health</h2><p class="muted">' + t('hlth_text') + '</p><table><tbody>' +
         row(t('hlth_backend'), ok ? t('hlth_none') : t('hlth_fail'), ok ? 'green' : 'red') +
         row(t('hlth_online'), navigator.onLine ? t('hlth_yes') : t('hlth_no'), navigator.onLine ? 'green' : 'yellow') +
-        row(t('hlth_lang'), S.lang.toUpperCase(), '') + row(t('hlth_version'), esc(VERSION), '') + '</tbody></table></div>';
+        row(t('hlth_lang'), S.lang.toUpperCase(), '') + row(t('hlth_version'), esc(VERSION), '') + '</tbody></table></div>' +
+        '<div class="card" style="margin-top:14px"><h3>' + t('diag_title') + '</h3><div class="actions"><button class="btn" data-action="diagrun">' + t('diag_run') + '</button></div>' +
+        '<div id="diagOut" style="margin-top:12px"></div><p class="hint">' + t('diag_note') + '</p></div>';
     });
   };
 
-  // ---------- Koneksyon ----------
+  function runDiagnostics() {
+    var out = $('#diagOut'); if (!out) return;
+    out.innerHTML = '<p class="muted">' + t('loading') + '</p>';
+    if (!window.DCHealthDiagnostics) { out.innerHTML = '<p class="muted">' + t('diag_unknown') + '</p>'; return; }
+    window.DCHealthDiagnostics.run(t).then(function (list) {
+      out.innerHTML = '<table><tbody>' + list.map(function (x) {
+        var label = x.ok === true ? t('diag_ready') : (x.ok === false ? t('diag_failed') : t('diag_unknown'));
+        return '<tr><td>' + esc(x.name) + '</td><td><span class="pill ' + (x.ok === true ? 'green' : (x.ok === false ? 'red' : 'yellow')) + '">' + label + '</span></td></tr>';
+      }).join('') + '</tbody></table>';
+    });
+  }
+
+  // ---------- Paj piblik + koneksyon ----------
   function langSwitch() {
     return '<div class="langsw">' + LANGS.map(function (l) { return '<button data-action="lang" data-lang="' + l + '" class="' + (l === S.lang ? 'active' : '') + '">' + l.toUpperCase() + '</button>'; }).join('') + '</div>';
   }
   function brand() { return '<div class="brand"><div class="logo">DC</div><div><strong>DC SECURITY SYSTEMS</strong><small>Detection &amp; Control</small></div></div>'; }
-  function authView() {
-    var up = S.mode === 'signup';
-    return '<div class="login"><div class="login-card">' + brand() + langSwitch() +
-      '<h1>' + t(up ? 'auth_signup' : 'auth_signin') + '</h1><p class="muted">' + t('auth_sub') + '</p>' +
-      '<form data-form="auth">' + (up ? '<label for="auName">' + t('auth_name') + '</label><input id="auName" name="name" maxlength="60" autocomplete="name">' : '') +
-      '<label for="auEmail">' + t('auth_email') + '</label><input id="auEmail" name="email" type="email" autocomplete="email" required>' +
-      '<label for="auPass">' + t('auth_password') + '</label><input id="auPass" name="password" type="password" minlength="8" autocomplete="' + (up ? 'new-password' : 'current-password') + '" required>' +
-      '<p class="hint" id="authMsg">' + esc(S.authMsg) + '</p>' +
-      '<button class="btn primary" type="submit"' + (S.busy ? ' disabled' : '') + '>' + t(up ? 'auth_signup_btn' : 'auth_signin_btn') + '</button></form>' +
-      '<p style="text-align:center;margin-top:14px"><button class="btn" data-action="switchmode" style="width:auto">' + t(up ? 'auth_switch_in' : 'auth_switch_up') + '</button></p></div></div>';
+
+  function publicView() {
+    var cards = ALL_PAGES.filter(function (p) { return p !== 'dashboard'; }).map(function (p) {
+      return '<div class="module"><div class="ico">' + ICONS[p] + '</div><h3>' + NAMES[p] + '</h3><p>' + t('sub_' + p) + '</p></div>';
+    }).join('');
+    return '<div class="pub" id="pubTop"><header class="pub-top">' + brand() + langSwitch() + '</header>' +
+      '<section class="pub-hero"><div class="eyebrow">Detection &amp; Control</div><h1>' + t('pub_title') + '</h1><p class="sub">' + t('pub_text') + '</p><div class="notice">' + t('pub_notice') + '</div></section>' +
+      '<div class="section-head" id="pubModules"><h2>' + t('sec_modules') + '</h2><span class="tag">V3 · Beta</span></div><div class="module-grid">' + cards + '</div>' +
+      '<footer>' + t('footer') + '</footer></div>' +
+      '<nav class="pubbar" aria-label="DC">' +
+      '<button data-action="scrolltop"><span>▦</span>' + t('pub_home') + '</button>' +
+      '<button data-action="scrollmodules"><span>▣</span>' + t('pub_modules') + '</button>' +
+      '<button data-action="openlogin" data-tab="activate"><span>✦</span>' + t('btn_activate') + '</button>' +
+      '<button class="primary" data-action="openlogin" data-tab="signin"><span>🔑</span>' + t('btn_login') + '</button></nav>';
   }
+
+  function loginModal(msg) {
+    var act = S.loginTab === 'activate';
+    var tabs = '<div class="tabs"><button type="button" data-action="logintab" data-tab="signin" class="' + (act ? '' : 'active') + '">' + t('lg_tab_in') + '</button>' +
+      '<button type="button" data-action="logintab" data-tab="activate" class="' + (act ? 'active' : '') + '">' + t('lg_tab_act') + '</button></div>';
+    var form;
+    if (!act) {
+      form = '<form data-form="signin"><label for="lgCode">' + t('lg_code') + '</label><input id="lgCode" name="code" maxlength="16" autocapitalize="characters" autocomplete="username" spellcheck="false" placeholder="' + esc(t('lg_code_hint')) + '">' +
+        '<label for="lgPass">' + t('lg_pass') + '</label><input id="lgPass" name="password" type="password" autocomplete="current-password">' +
+        '<p class="hint" id="lgMsg">' + esc(msg || '') + '</p><div class="actions" style="margin-top:10px"><button class="btn" type="button" data-action="closemodal">' + t('lg_close') + '</button><button class="btn primary" type="submit">' + t('lg_btn_in') + '</button></div>' +
+        '<p class="hint">' + t('lg_forgot') + '</p></form>';
+    } else {
+      form = '<form data-form="activate"><label for="lgCode">' + t('lg_code') + '</label><input id="lgCode" name="code" maxlength="16" autocapitalize="characters" autocomplete="username" spellcheck="false" placeholder="' + esc(t('lg_code_hint')) + '">' +
+        '<label for="lgName">' + t('lg_name') + '</label><input id="lgName" name="name" maxlength="60" autocomplete="name">' +
+        '<label for="lgPass">' + t('lg_pass_new') + '</label><input id="lgPass" name="password" type="password" autocomplete="new-password">' +
+        '<label for="lgPass2">' + t('lg_pass2') + '</label><input id="lgPass2" name="password2" type="password" autocomplete="new-password">' +
+        '<p class="hint" id="lgMsg">' + esc(msg || '') + '</p><div class="actions" style="margin-top:10px"><button class="btn" type="button" data-action="closemodal">' + t('lg_close') + '</button><button class="btn primary" type="submit">' + t('lg_btn_act') + '</button></div></form>';
+    }
+    return '<div class="modal" role="dialog" aria-modal="true"><h2>' + t(act ? 'lg_title_act' : 'lg_title_in') + '</h2>' + tabs + form + '</div>';
+  }
+  function openLogin(tab) {
+    S.loginTab = tab === 'activate' ? 'activate' : 'signin';
+    var m = $('#modal'); m.innerHTML = loginModal(''); m.hidden = false;
+    var c = $('#lgCode'); if (c) c.focus();
+  }
+  function setLoginMsg(txt) { var el = $('#lgMsg'); if (el) el.textContent = txt; }
+
+  function afterLogin() {
+    return loadProfile().then(function () {
+      closeModal();
+      if (isActive()) {
+        audit('login', 'ok', '');
+        S.page = HOME[role()] || 'dashboard';
+        S.welcome = { name: userLabel(), role: role() };
+      }
+      render();
+    });
+  }
+  function signIn(code, pass) {
+    return sb.auth.signInWithPassword({ email: toEmail(code), password: pass }).then(function (r) {
+      if (r.error || !r.data || !r.data.session) { setLoginMsg(t('lg_err_login')); return false; }
+      S.user = r.data.session.user;
+      return afterLogin().then(function () { return true; });
+    });
+  }
+
   function pendingView() {
     return '<div class="login"><div class="login-card">' + brand() + langSwitch() + '<h1>' + t('pend_title') + '</h1><p class="muted">' + t('pend_text') + '</p>' +
-      '<div class="notice"><strong>' + esc(S.user.email) + '</strong></div><div class="actions" style="margin-top:14px"><button class="btn primary" data-action="recheck">' + t('pend_check') + '</button><button class="btn" data-action="logout">' + t('logout') + '</button></div></div></div>';
+      '<div class="actions" style="margin-top:14px"><button class="btn primary" data-action="recheck">' + t('pend_check') + '</button><button class="btn" data-action="logout">' + t('logout') + '</button></div></div></div>';
   }
 
   // ---------- Koòdone prensipal ----------
@@ -271,23 +399,29 @@
       '<button class="btn" data-action="logout">' + t('logout') + '</button><div class="status">' + t('demo_badge') + '</div></div></div>' +
       '<section class="page active" id="body"><p class="muted">' + t('loading') + '</p></section><footer>' + t('footer') + '</footer></main></div><nav class="mobilebar">' + mobile + '</nav>';
   }
+  function welcomeHtml() {
+    if (!S.welcome) return '';
+    return '<div class="welcome"><div><strong>' + esc(t('welcome_t') + S.welcome.name) + '</strong><br>' + esc(t('welcome_p').replace('{role}', t('role_' + S.welcome.role))) + ' ' + esc(t('rd_' + S.welcome.role)) + '</div>' +
+      '<button class="btn" data-action="dismisswelcome">' + t('welcome_ok') + '</button></div>';
+  }
 
   function render(focusSel) {
     document.documentElement.lang = S.lang;
     var root = $('#root');
     if (S.booting) { root.innerHTML = '<div class="login"><p class="muted">' + t('loading') + '</p></div>'; return; }
-    if (!S.user) { root.innerHTML = authView(); return; }
+    if (!S.user) { root.innerHTML = publicView(); var mm = $('#modal'); if (mm && !mm.hidden && mm.querySelector('[data-form=signin],[data-form=activate]')) mm.innerHTML = loginModal(''); return; }
     if (!isActive()) { root.innerHTML = pendingView(); return; }
     root.innerHTML = appView();
     var tok = ++S.tok;
     pages[S.page]().then(function (html) {
       if (tok !== S.tok) return;
-      $('#body').innerHTML = html;
+      $('#body').innerHTML = welcomeHtml() + html;
       var chat = $('#chat'); if (chat) chat.scrollTop = chat.scrollHeight;
       if (focusSel) { var el = $(focusSel); if (el) el.focus(); }
     }).catch(function (err) {
       if (tok !== S.tok) return;
       $('#body').innerHTML = '<div class="notice">' + esc(t('load_fail') + err.message) + '</div>';
+      if (navigator.onLine) audit('error', 'error', String(err.message).slice(0, 150));
     });
   }
   function go(page) {
@@ -295,9 +429,8 @@
     if (!can(page)) { audit('denied', 'denied', NAMES[page]); alert(t('locked')); return; }
     S.page = page; render(); window.scrollTo(0, 0);
   }
-
   function loadProfile() {
-    return sb.from('profiles').select('id,org_id,role,active,display_name,department_id,station_id').eq('id', S.user.id).maybeSingle().then(function (r) {
+    return sb.from('profiles').select('id,org_id,role,active,display_name,login_code,department_id,station_id').eq('id', S.user.id).maybeSingle().then(function (r) {
       S.profile = r.data || null;
     });
   }
@@ -336,14 +469,13 @@
 
   function csvCell(v) { var s = String(v == null ? '' : v); if (/^[=+\-@\t\r]/.test(s)) s = "'" + s; return '"' + s.replace(/"/g, '""') + '"'; }
   function exportAudit() {
-    var rows = [['date', 'event', 'actor', 'result', 'detail']].concat((S.auditCache || []).map(function (e) { return [e.created_at, evName(e.event), e.actor_label, e.result === 'ok' ? 'OK' : 'DENIED', e.detail]; }));
+    var rows = [['date', 'event', 'actor', 'result', 'detail']].concat((S.auditCache || []).map(function (e) { return [e.created_at, evName(e.event), e.actor_label, e.result, e.detail]; }));
     var csv = rows.map(function (r) { return r.map(csvCell).join(','); }).join('\n');
     var a = document.createElement('a');
     a.href = URL.createObjectURL(new Blob(['\ufeff' + csv], { type: 'text/csv;charset=utf-8' }));
     a.download = 'dc-audit.csv'; document.body.appendChild(a); a.click(); a.remove();
     audit('export', 'ok', '');
   }
-
   function msgErr(el, prefix, err) { if (el) el.textContent = prefix + (err && err.message ? err.message : err); }
 
   // ---------- Evènman ----------
@@ -351,19 +483,28 @@
     var el = e.target.closest('[data-action]'); if (!el) return;
     var a = el.dataset.action;
     if (a === 'lang') { if (LANGS.indexOf(el.dataset.lang) >= 0) { S.lang = el.dataset.lang; lsSet(K_LANG, S.lang); render(); } return; }
-    if (a === 'switchmode') { S.mode = S.mode === 'signin' ? 'signup' : 'signin'; S.authMsg = ''; render(); return; }
+    if (a === 'scrolltop') { window.scrollTo({ top: 0, behavior: 'smooth' }); return; }
+    if (a === 'scrollmodules') { var mo = $('#pubModules'); if (mo) mo.scrollIntoView({ behavior: 'smooth', block: 'start' }); return; }
+    if (a === 'openlogin') { openLogin(el.dataset.tab); return; }
+    if (a === 'logintab') { S.loginTab = el.dataset.tab === 'activate' ? 'activate' : 'signin'; $('#modal').innerHTML = loginModal(''); var c = $('#lgCode'); if (c) c.focus(); return; }
+    if (a === 'closemodal') { closeModal(); return; }
+    if (a === 'copy') {
+      var txt = el.dataset.text || '', done = function () { var o = el.textContent; el.textContent = t('ow_copied'); setTimeout(function () { el.textContent = o; }, 1500); };
+      try { navigator.clipboard.writeText(txt).then(done, function () {}); } catch (x) {}
+      return;
+    }
     if (!S.user) return;
     if (a === 'logout') {
       audit('logout', 'ok', '');
-      setTimeout(function () { sb.auth.signOut().then(function () { S.user = null; S.profile = null; S.chat = []; S.page = 'dashboard'; render(); }); }, 250);
+      setTimeout(function () { sb.auth.signOut().then(function () { S.user = null; S.profile = null; S.chat = []; S.page = 'dashboard'; S.welcome = null; S.newCode = null; render(); }); }, 250);
     }
     else if (a === 'recheck') { loadProfile().then(function () { render(); }); }
     else if (!isActive()) return;
     else if (a === 'go') go(el.dataset.page);
+    else if (a === 'dismisswelcome') { S.welcome = null; var w = $('.welcome'); if (w) w.remove(); }
     else if (a === 'newcase') { if (CAN_CREATE_CASE.indexOf(role()) >= 0) openCaseModal(); }
-    else if (a === 'closemodal') closeModal();
     else if (a === 'advance') {
-      var idx = CASE_STATUS.indexOf(el.dataset.status), next = CASE_STATUS[idx + 1];
+      var next = CASE_STATUS[CASE_STATUS.indexOf(el.dataset.status) + 1];
       if (!next) return;
       sb.from('cases').update({ status: next }).eq('id', el.dataset.id).select('id').then(function (r) {
         if (r.error || !(r.data && r.data.length)) { alert(t('denied_server')); audit('denied', 'denied', 'advance'); }
@@ -378,6 +519,36 @@
     }
     else if (a === 'export') exportAudit();
     else if (a === 'ask') ask(el.dataset.q);
+    else if (a === 'diagrun') runDiagnostics();
+    else if (role() === 'owner') {
+      if (a === 'revokecode') {
+        sb.rpc('owner_revoke_code', { p_id: el.dataset.id }).then(function (r) { if (r.error) alert(t('save_fail') + r.error.message); render(); });
+      }
+      else if (a === 'resetuser') {
+        sb.rpc('owner_create_reset', { p_user: el.dataset.id }).then(function (r) {
+          if (r.error) { alert(t('save_fail') + r.error.message); return; }
+          var u = S.ownerUsers[el.dataset.id] || {};
+          S.newCode = { code: r.data, label: (u.display_name || '') + ' (' + t('ow_reset_tag') + ')' }; render(); window.scrollTo(0, 0);
+        });
+      }
+      else if (a === 'usersave') {
+        var id = el.dataset.id, u = S.ownerUsers[id]; if (!u) return;
+        var rs = document.querySelector('[data-user-role="' + id + '"]'), ac = document.querySelector('[data-user-active="' + id + '"]');
+        if (!rs || ROLES.indexOf(rs.value) < 0) return;
+        sb.rpc('admin_assign_profile', { p_user: id, p_role: rs.value, p_dept: u.department_id, p_station: u.station_id, p_active: !!(ac && ac.checked), p_name: null }).then(function (r) {
+          if (r.error) alert(t('save_fail') + r.error.message);
+          render();
+        });
+      }
+      else if (a === 'ownerread') {
+        var kind = el.dataset.kind, box = $('#ownerData'); if (!box) return;
+        box.innerHTML = '<p class="muted">' + t('loading') + '</p>';
+        sb.rpc('owner_read', { p_kind: kind }).then(function (r) {
+          if (r.error) { box.innerHTML = '<div class="notice">' + esc(t('load_fail') + r.error.message) + '</div>'; return; }
+          box.innerHTML = ownerTable(kind, r.data || []);
+        });
+      }
+    }
   });
   document.addEventListener('click', function (e) { var m = $('#modal'); if (m && !m.hidden && e.target === m) closeModal(); });
   document.addEventListener('keydown', function (e) { if (e.key === 'Escape') closeModal(); });
@@ -387,22 +558,29 @@
     e.preventDefault();
     var kind = f.dataset.form, fd = new FormData(f);
 
-    if (kind === 'auth') {
-      var email = String(fd.get('email') || '').trim(), pass = String(fd.get('password') || '');
-      var msg = $('#authMsg');
-      if (!email || pass.length < 8) { msg.textContent = t('auth_need'); return; }
-      if (S.busy) return;
-      S.busy = true; msg.textContent = t('loading');
-      var p = S.mode === 'signup'
-        ? sb.auth.signUp({ email: email, password: pass, options: { data: { display_name: String(fd.get('name') || '').trim().slice(0, 60) } } })
-        : sb.auth.signInWithPassword({ email: email, password: pass });
-      p.then(function (r) {
-        S.busy = false;
-        if (r.error) { S.authMsg = t('auth_err') + r.error.message; render(); return; }
-        if (!r.data.session) { S.mode = 'signin'; S.authMsg = t('auth_confirm'); render(); return; }
-        S.user = r.data.session.user; S.authMsg = '';
-        return loadProfile().then(function () { if (isActive()) audit('login', 'ok', ''); render(); });
-      }, function (err) { S.busy = false; S.authMsg = t('auth_err') + err.message; render(); });
+    if (kind === 'signin') {
+      var code = normCode(fd.get('code')), pass = String(fd.get('password') || '');
+      if (code.length < 6 || !pass) { setLoginMsg(t('lg_need')); return; }
+      if (S.busy) return; S.busy = true; setLoginMsg(t('loading'));
+      signIn(code, pass).then(function () { S.busy = false; }, function () { S.busy = false; setLoginMsg(t('lg_err_login')); });
+      return;
+    }
+    if (kind === 'activate') {
+      var c2 = normCode(fd.get('code')), p1 = String(fd.get('password') || ''), p2 = String(fd.get('password2') || '');
+      if (c2.length < 6) { setLoginMsg(t('lg_need')); return; }
+      if (p1.length < 8 || p1.length > 72) { setLoginMsg(t('lg_err_weak')); return; }
+      if (p1 !== p2) { setLoginMsg(t('lg_err_match')); return; }
+      if (S.busy) return; S.busy = true; setLoginMsg(t('loading'));
+      sb.functions.invoke('redeem-code', { body: { code: c2, password: p1, name: String(fd.get('name') || '').trim() } }).then(function (r) {
+        var d = r.data;
+        if (r.error && !d) { S.busy = false; setLoginMsg(t('lg_err_server')); return; }
+        if (!d || !d.ok) {
+          S.busy = false;
+          var map = { invalid_code: 'lg_err_invalid', weak_password: 'lg_err_weak', too_many_attempts: 'lg_err_many' };
+          setLoginMsg(t(map[d && d.error] || 'lg_err_server')); return;
+        }
+        return signIn(d.login_code, p1).then(function () { S.busy = false; });
+      }, function () { S.busy = false; setLoginMsg(t('lg_err_server')); });
       return;
     }
     if (!S.user || !isActive()) return;
@@ -437,14 +615,12 @@
       });
       return;
     }
-    if (kind === 'assign') {
-      var mm = $('#asMsg');
-      sb.rpc('admin_assign_by_email', {
-        p_email: String(fd.get('email') || '').trim(), p_role: String(fd.get('role')),
-        p_dept: fd.get('dept') || null, p_station: fd.get('station') || null,
-        p_active: fd.get('active') === 'on', p_name: String(fd.get('name') || '').trim() || null
-      }).then(function (r) {
-        if (r.error) { msgErr(mm, t('save_fail'), r.error); return; }
+    if (kind === 'gencode' && role() === 'owner') {
+      var rl = String(fd.get('role')); if (ROLES.indexOf(rl) < 0) return;
+      var days = parseInt(fd.get('days'), 10) || 7;
+      sb.rpc('owner_create_code', { p_role: rl, p_dept: fd.get('dept') || null, p_station: fd.get('station') || null, p_name: String(fd.get('name') || '').trim(), p_days: days }).then(function (r) {
+        if (r.error) { msgErr($('#gcMsg'), t('save_fail'), r.error); return; }
+        S.newCode = { code: r.data, label: t('role_' + rl) + (String(fd.get('name') || '').trim() ? ' · ' + String(fd.get('name')).trim() : '') };
         render();
       });
       return;
@@ -459,7 +635,7 @@
     var s = r.data && r.data.session;
     if (!s) { S.booting = false; render(); return; }
     S.user = s.user;
-    return loadProfile().then(function () { S.booting = false; render(); });
+    return loadProfile().then(function () { S.booting = false; if (isActive()) S.page = HOME[role()] || 'dashboard'; render(); });
   }).catch(function () { S.booting = false; render(); });
   sb.auth.onAuthStateChange(function (ev) {
     if (ev === 'SIGNED_OUT' && S.user) { S.user = null; S.profile = null; render(); }
