@@ -10,16 +10,16 @@
   var NAMES = {
     dashboard: 'Dashboard', owner: 'DC Owner', central: 'DC Central', department: 'DC Department', station: 'DC Station',
     field: 'DC Field', cases: 'Case Center', agents: 'Agent Center', access: 'Access Control', audit: 'Audit & Reports',
-    network: 'DC Network', assistant: 'DC Assistant', health: 'System Health', alerts: 'DC Alert'
+    network: 'DC Network', assistant: 'DC Assistant', health: 'System Health', alerts: 'DC Alert', stats: 'DC Statistics'
   };
-  var ICONS = { dashboard: '▦', owner: '◈', central: '⌂', department: '▤', station: '⌖', field: '◇', cases: '▣', agents: '◎', access: '♙', audit: '≡', network: '⌘', assistant: '✧', health: '⚙', alerts: '!' };
+  var ICONS = { dashboard: '▦', owner: '◈', central: '⌂', department: '▤', station: '⌖', field: '◇', cases: '▣', agents: '◎', access: '♙', audit: '≡', network: '⌘', assistant: '✧', health: '⚙', alerts: '!', stats: '∑' };
   var WS_PAGES = ['dashboard', 'owner', 'central', 'department', 'station', 'field'];
-  var OPS_PAGES = ['cases', 'agents', 'access', 'audit', 'network', 'assistant', 'health', 'alerts'];
+  var OPS_PAGES = ['cases', 'agents', 'access', 'audit', 'network', 'assistant', 'health', 'alerts', 'stats'];
   var ALL_PAGES = WS_PAGES.concat(OPS_PAGES);
   // Sa a sèlman kontwole meni yo. Vrè pwoteksyon an se règ RLS ak fonksyon sou sèvè a.
   var ROLE_PAGES = {
-    owner: ['dashboard', 'owner', 'central', 'department', 'station', 'field', 'cases', 'agents', 'access', 'audit', 'network', 'assistant', 'health', 'alerts'],
-    central: ['dashboard', 'central', 'department', 'station', 'cases', 'agents', 'audit', 'network', 'assistant', 'health', 'alerts'],
+    owner: ['dashboard', 'owner', 'central', 'department', 'station', 'field', 'cases', 'agents', 'access', 'audit', 'network', 'assistant', 'health', 'alerts', 'stats'],
+    central: ['dashboard', 'central', 'department', 'station', 'cases', 'agents', 'audit', 'network', 'assistant', 'health', 'alerts', 'stats'],
     department: ['dashboard', 'department', 'alerts', 'cases', 'agents', 'network', 'assistant'],
     station: ['dashboard', 'station', 'alerts', 'cases', 'agents', 'network', 'assistant'],
     field: ['dashboard', 'field', 'cases', 'network', 'assistant']
@@ -152,7 +152,7 @@
     return Promise.all([
       sb.rpc('owner_overview'), sb.rpc('owner_list_codes'), sb.rpc('admin_list_users'),
       sb.from('departments').select('id,name').order('name'), sb.from('stations').select('id,name').order('name'),
-      sb.from('organizations').select('name,country,default_lang').limit(1)
+      sb.from('organizations').select('name,country,default_lang,location_viewers').limit(1)
     ]).then(function (v) {
       var org = (v[5] && v[5].data && v[5].data[0]) || null; v = v.slice(0, 5);
       v.forEach(failIf);
@@ -205,6 +205,9 @@
         '<div class="section-head"><h2>' + t('ow_codes') + '</h2></div><div class="card">' + table([t('th_code'), t('th_role'), t('th_name'), t('users_dept') + ' / ' + t('users_station'), t('th_status'), t('th_expires'), t('th_action')], codeRows, t('ow_no_codes')) + '</div>' +
         '<div class="section-head"><h2>' + t('ow_users') + '</h2></div><div class="card">' + table([t('th_name'), t('th_code'), t('th_role'), t('users_dept') + ' / ' + t('users_station'), t('th_active'), t('th_action')], userRows, t('no_activity')) + '</div>' +
         '<div class="section-head"><h2>' + t('ow_data_title') + '</h2></div><div class="card"><p class="muted">' + t('ow_data_note') + '</p><div class="actions">' + kindBtn + '</div><div id="ownerData" style="margin-top:12px"></div></div>' +
+        '<div class="section-head"><h2>' + t('ow_loc_title') + '</h2></div><div class="card"><p class="muted">' + t('ow_loc_note') + '</p><form data-form="locviewers">' +
+        ['central', 'department', 'station'].map(function (r) { return '<label style="display:flex;gap:8px;align-items:center"><input type="checkbox" name="v_' + r + '" style="width:auto"' + ((org && org.location_viewers || []).indexOf(r) >= 0 ? ' checked' : '') + '> ' + t('role_' + r) + '</label>'; }).join('') +
+        '<p class="hint" id="locvMsg"></p><div class="actions" style="margin-top:10px"><button class="btn primary" type="submit">' + t('ow_save') + '</button></div></form></div>' +
         '<div class="section-head"><h2>' + t('ow_problems') + '</h2></div><div class="card">' + table([t('th_event'), t('th_actor'), t('th_result'), t('th_date')], probRows, t('ow_no_problems')) + '</div>';
     });
   };
@@ -249,7 +252,10 @@
         (myAl ? '<h3>' + t('al_my') + '</h3>' + myAl : '') + '</div>';
       var list = (r.data || []).length ? r.data.map(function (x) { return '<div class="msg"><small>' + esc(fmtDate(x.created_at)) + '</small>' + esc(x.body) + '</div>'; }).join('') : '<p class="muted">' + t('field_empty') + '</p>';
       var sentNote = S.alertSent ? '<div class="welcome">' + t('al_sent') + '</div>' : ''; S.alertSent = false;
-      return sentNote + alertCard + '<div class="card" style="margin-top:14px"><h2>DC Field</h2><p class="muted">' + t('field_text') + '</p>' +
+      var locCard = '<div class="card" style="margin-top:14px"><h2>' + t('loc_my') + '</h2><p class="muted">' + t('loc_consent') + '</p>' +
+        (S.sharing ? '<p>' + t('loc_on') + ' <span id="locLast">' + (S.lastLoc ? esc(fmtDate(S.lastLoc)) : '…') + '</span></p><div class="actions"><button class="btn" data-action="locoff">' + t('loc_btn_off') + '</button></div>'
+                   : '<p class="muted">' + t('loc_off') + '</p><div class="actions"><button class="btn primary" data-action="locon">' + t('loc_btn_on') + '</button></div>') + '</div>';
+      return sentNote + alertCard + locCard + '<div class="card" style="margin-top:14px"><h2>DC Field</h2><p class="muted">' + t('field_text') + '</p>' +
         '<form data-form="field"><label for="fieldNote">' + t('field_label') + '</label><textarea id="fieldNote" name="note" maxlength="500" placeholder="' + esc(t('field_ph')) + '"></textarea>' +
         '<p class="hint" id="fieldMsg"></p><div class="actions" style="margin-top:10px"><button class="btn primary" type="submit">' + t('field_submit') + '</button></div></form></div>' +
         '<div class="section-head"><h2>' + t('field_reports') + '</h2></div><div class="card">' + list + '</div>';
@@ -297,12 +303,32 @@
       table(head, rows, '') + hint + '<div class="notice">' + t('access_notice') + '</div></div>');
   };
 
+  var AUDIT_GROUPS = {
+    login: ['login', 'logout', 'code_redeem', 'denied'],
+    admin: ['code_create', 'code_revoke', 'code_redeem', 'owner_access', 'export', 'location_settings', 'location_view', 'assign', 'profile_update']
+  };
   pages.audit = function () {
-    return sb.from('audit_log').select('event,actor_label,result,detail,created_at').order('created_at', { ascending: false }).limit(200).then(function (r) {
+    return sb.from('audit_log').select('event,actor_label,result,detail,created_at').order('created_at', { ascending: false }).limit(300).then(function (r) {
       failIf(r); S.auditCache = r.data || [];
+      var f = S.auditFilter || 'all';
+      var list = f === 'all' ? S.auditCache : S.auditCache.filter(function (e) { return AUDIT_GROUPS[f].indexOf(e.event) >= 0; });
       var exp = (role() === 'owner' || role() === 'central') ? '<button class="btn" data-action="export">' + t('export_csv') + '</button>' : '';
-      return '<div class="card"><div class="section-head" style="margin-top:0"><h2>Audit &amp; Reports</h2>' + exp + '</div><p class="muted">' + t('audit_text') + '</p>' +
-        table([t('th_event'), t('th_actor'), t('th_result'), t('th_date')], auditRows(S.auditCache, true), t('no_activity')) + '<div class="notice">' + t('audit_note') + '</div></div>';
+      var tabs = '<div class="tabs">' + ['all', 'login', 'admin'].map(function (k) { return '<button type="button" data-action="auditfilter" data-f="' + k + '" class="' + (k === f ? 'active' : '') + '">' + t('aud_' + k) + '</button>'; }).join('') + '</div>';
+      return '<div class="card"><div class="section-head" style="margin-top:0"><h2>Audit &amp; Reports</h2>' + exp + '</div><p class="muted">' + t('audit_text') + '</p>' + tabs +
+        table([t('th_event'), t('th_actor'), t('th_result'), t('th_date')], auditRows(list, true), t('no_activity')) + '<div class="notice">' + t('audit_note') + '</div></div>';
+    });
+  };
+
+  pages.stats = function () {
+    var days = S.statsDays || 30;
+    return sb.rpc('org_stats', { p_days: days }).then(function (r) {
+      failIf(r); var o = r.data || {};
+      function m(k, v) { return '<div class="card"><div class="metric-label">' + t(k) + '</div><div class="metric">' + esc(v) + '</div></div>'; }
+      var tabs = '<div class="tabs">' + [7, 30, 90].map(function (d) { return '<button type="button" data-action="statsdays" data-d="' + d + '" class="' + (d === days ? 'active' : '') + '">' + d + ' ' + t('st_days') + '</button>'; }).join('') + '</div>';
+      return '<div class="notice">' + t('st_notice') + '</div>' + tabs + '<div class="grid">' +
+        m('st_cases', o.cases_total) + m('st_pending', o.cases_pending) + m('st_review', o.cases_review) + m('st_closed', o.cases_closed) +
+        m('st_reports', o.reports) + m('st_msgs', o.messages) + m('st_alerts', o.alerts_total) + m('st_backup', o.alerts_backup) +
+        m('st_danger', o.alerts_danger) + m('st_resolved', o.alerts_resolved) + m('st_sharing', o.agents_sharing) + m('st_users', o.active_users) + '</div>';
     });
   };
 
@@ -331,6 +357,53 @@
   function alertKind(k) { return t('al_kind_' + k); }
   function alertStatus(st) { return '<span class="pill ' + (st === 'new' ? 'red' : (st === 'ack' ? 'yellow' : 'green')) + '">' + t('al_st_' + st) + '</span>'; }
   function mapLink(a) { return (a.lat != null && a.lng != null) ? ' <a href="https://www.openstreetmap.org/?mlat=' + encodeURIComponent(a.lat) + '&mlon=' + encodeURIComponent(a.lng) + '#map=17/' + encodeURIComponent(a.lat) + '/' + encodeURIComponent(a.lng) + '" target="_blank" rel="noopener">' + t('al_loc') + '</a>' : ''; }
+
+  function ageLabel(ts) {
+    var min = Math.max(0, Math.round((Date.now() - new Date(ts).getTime()) / 60000));
+    return min < 1 ? t('loc_now') : (min < 60 ? min + ' min' : Math.round(min / 60) + ' h');
+  }
+  function locationSection() {
+    return sb.rpc('list_agent_locations').then(function (r) {
+      var head = '<div class="section-head"><h2>' + t('loc_title') + '</h2><button class="btn" data-action="locrefresh">' + t('loc_refresh') + '</button></div>';
+      if (r.error) return head + '<div class="card"><p class="muted">' + t('loc_forbidden') + '</p></div>';
+      var rows = (r.data || []).map(function (l) {
+        var stale = (Date.now() - new Date(l.updated_at).getTime()) > 10 * 60000;
+        return '<tr><td>' + esc(l.display_name || '—') + '</td><td>' + t('role_' + l.role) + '</td><td>' + esc(ageLabel(l.updated_at)) + (stale ? ' <span class="pill yellow">' + t('loc_old') + '</span>' : '') +
+          '</td><td><a href="https://www.openstreetmap.org/?mlat=' + encodeURIComponent(l.lat) + '&mlon=' + encodeURIComponent(l.lng) + '#map=17/' + encodeURIComponent(l.lat) + '/' + encodeURIComponent(l.lng) + '" target="_blank" rel="noopener">' + t('al_loc') + '</a></td></tr>';
+      }).join('');
+      return head + '<div class="card"><p class="muted">' + t('loc_note') + '</p>' + table([t('th_agent'), t('th_role'), t('loc_updated'), t('loc_pos')], rows, t('loc_none')) + '</div>';
+    });
+  }
+  var agentsBase = pages.agents;
+  pages.agents = function () {
+    if (role() === 'field') return agentsBase();
+    return Promise.all([agentsBase(), locationSection()]).then(function (v) { return v[0] + v[1]; });
+  };
+
+  // ----- Pataj pozisyon (ajan Field, pa chwa) -----
+  function sendPosition() {
+    if (!navigator.geolocation) return;
+    navigator.geolocation.getCurrentPosition(function (p) {
+      sb.rpc('set_my_location', { p_lat: p.coords.latitude, p_lng: p.coords.longitude, p_acc: p.coords.accuracy || null }).then(function (r) {
+        if (!r.error) { S.lastLoc = Date.now(); var el = $('#locLast'); if (el) el.textContent = fmtDate(S.lastLoc); }
+      });
+    }, function () {}, { enableHighAccuracy: true, timeout: 10000, maximumAge: 30000 });
+  }
+  function startSharing() {
+    if (!navigator.geolocation) { alert(t('loc_nogps')); return; }
+    sb.rpc('set_location_sharing', { p_on: true }).then(function (r) {
+      if (r.error) { alert(t('save_fail') + r.error.message); return; }
+      S.sharing = true; sendPosition();
+      clearInterval(S.locTimer); S.locTimer = setInterval(sendPosition, 60000);
+      render();
+    });
+  }
+  function stopSharing(quiet) {
+    clearInterval(S.locTimer); S.locTimer = null;
+    if (!S.sharing) return Promise.resolve();
+    S.sharing = false;
+    return sb.rpc('set_location_sharing', { p_on: false }).then(function () { if (!quiet) render(); }, function () {});
+  }
 
   pages.alerts = function () {
     if (role() === 'owner') return ownerReadOnly('alerts');
@@ -444,8 +517,10 @@
   }
   function setLoginMsg(txt) { var el = $('#lgMsg'); if (el) el.textContent = txt; }
 
+  function resetSharing() { if (role() === 'field' && isActive()) sb.rpc('set_location_sharing', { p_on: false }).then(function () {}, function () {}); }
   function afterLogin() {
     return loadProfile().then(function () {
+      resetSharing();
       closeModal();
       if (isActive()) {
         audit('login', 'ok', '');
@@ -571,6 +646,7 @@
     if (!S.user) return;
     if (a === 'logout') {
       audit('logout', 'ok', '');
+      stopSharing(true);
       setTimeout(function () { sb.auth.signOut().then(function () { S.user = null; S.profile = null; S.chat = []; S.page = 'dashboard'; S.welcome = null; S.newCode = null; render(); }); }, 250);
     }
     else if (a === 'recheck') { loadProfile().then(function () { render(); }); }
@@ -592,6 +668,11 @@
         render();
       });
     }
+    else if (a === 'locon') startSharing();
+    else if (a === 'locoff') stopSharing(false);
+    else if (a === 'locrefresh') render();
+    else if (a === 'auditfilter') { if (['all', 'login', 'admin'].indexOf(el.dataset.f) >= 0) { S.auditFilter = el.dataset.f; render(); } }
+    else if (a === 'statsdays') { var dd = parseInt(el.dataset.d, 10); if ([7, 30, 90].indexOf(dd) >= 0) { S.statsDays = dd; render(); } }
     else if (a === 'alertset') {
       var nst = el.dataset.status; if (['ack', 'resolved'].indexOf(nst) < 0) return;
       sb.from('alerts').update({ status: nst }).eq('id', el.dataset.id).select('id').then(function (r) {
@@ -732,6 +813,13 @@
       });
       return;
     }
+    if (kind === 'locviewers' && role() === 'owner') {
+      var vs = ['central', 'department', 'station'].filter(function (r) { return fd.get('v_' + r); });
+      sb.rpc('owner_set_location_viewers', { p_roles: vs }).then(function (r) {
+        var m = $('#locvMsg'); if (m) m.textContent = r.error ? t('save_fail') + r.error.message : t('ow_saved');
+      });
+      return;
+    }
     if (kind === 'gencode' && role() === 'owner') {
       var rl = String(fd.get('role')); if (ROLES.indexOf(rl) < 0) return;
       var days = parseInt(fd.get('days'), 10) || 7;
@@ -753,7 +841,7 @@
     if (!s) { S.booting = false; render(); return; }
     if (/type=recovery/.test(location.hash)) { S.booting = false; render(); return; }
     S.user = s.user;
-    return loadProfile().then(function () { S.booting = false; if (isActive()) S.page = HOME[role()] || 'dashboard'; render(); });
+    return loadProfile().then(function () { S.booting = false; resetSharing(); if (isActive()) S.page = HOME[role()] || 'dashboard'; render(); });
   }).catch(function () { S.booting = false; render(); });
   sb.auth.onAuthStateChange(function (ev) {
     if (ev === 'PASSWORD_RECOVERY') { S.recovering = true; S.booting = false; S.user = null; S.profile = null; render(); newPassModal(); return; }

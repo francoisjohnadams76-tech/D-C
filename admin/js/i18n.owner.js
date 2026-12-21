@@ -48,6 +48,15 @@
       al_notice_resp: "Alèt ajan yo ki nan zòn ou. Make l resevwa lè w pran li an chaj, epi rezoud lè l fini.",
       al_st_new: "Nouvo", al_st_ack: "Resevwa", al_st_resolved: "Rezoud", al_btn_ack: "Resevwa", al_btn_resolve: "Rezoud", al_loc: "Wè pozisyon", al_none: "Pa gen alèt.",
       al_banner: "{n} nouvo alèt, peze isit la", ow_kind_alerts: "Alèt", ev_alert_create: "Alèt voye", ev_alert_update: "Alèt mete ajou",
+      sub_stats: "Chif ak aktivite, san done pèsonèl.",
+      st_notice: "Chif global sèlman: pa gen non moun ni pozisyon.", st_days: "jou", st_cases: "Dosye", st_pending: "Annatant", st_review: "Revizyon", st_closed: "Fèmen", st_reports: "Rapò teren", st_msgs: "Mesaj", st_alerts: "Demann asistans", st_backup: "Bakup", st_danger: "Danje", st_resolved: "Alèt rezoud", st_sharing: "Ajan k ap pataje pozisyon", st_users: "Itilizatè aktif",
+      aud_all: "Tout", aud_login: "Koneksyon", aud_admin: "Aksyon administratè",
+      loc_my: "Pataj pozisyon mwen", loc_consent: "Ou chwazi. Pozisyon ou pataje sèlman lè w aktive l, mete ajou chak minit pandan app la louvri, epi li efase lè w dezaktive l, lè w dekonekte, oswa apre 24 èdtan san mizajou. Se sèlman dènye pozisyon an ki konsève, pa gen istwa.",
+      loc_on: "Pataj aktif. Dènye mizajou:", loc_off: "Pataj pozisyon an dezaktive.", loc_btn_on: "Aktive pataj pozisyon", loc_btn_off: "Dezaktive pataj pozisyon", loc_nogps: "Telefòn ou pa sipòte GPS oswa ou pa bay otorizasyon.",
+      loc_title: "Pozisyon ajan yo", loc_refresh: "Mete ajou", loc_note: "Sèlman ajan ki chwazi pataje. Chak konsiltasyon anrejistre nan odit la.", loc_forbidden: "Ou pa gen otorizasyon pou wè pozisyon ajan yo.",
+      loc_updated: "Dènye mizajou", loc_pos: "Pozisyon", loc_none: "Pa gen ajan k ap pataje pozisyon.", loc_now: "kounye a", loc_old: "ansyen",
+      ow_loc_title: "Kiyès ka wè pozisyon ajan yo", ow_loc_note: "Chwazi ki wòl ki gen dwa konsilte pozisyon ajan ki pataje yo. Chak konsiltasyon anrejistre nan odit la.", ow_saved: "Anrejistre.",
+      ev_location_view: "Pozisyon konsilte", ev_location_settings: "Règ pozisyon chanje", ev_location_share_on: "Pataj pozisyon aktive", ev_location_share_off: "Pataj pozisyon dezaktive",
       footer: "© 2026 DC Security Systems · Detection & Control · Beta V3.0"
     },
     fr: {
@@ -97,6 +106,15 @@
       al_notice_resp: "Alertes des agents de votre périmètre. Marquez-la reçue quand vous la prenez en charge, résolue une fois terminée.",
       al_st_new: "Nouvelle", al_st_ack: "Reçue", al_st_resolved: "Résolue", al_btn_ack: "Reçue", al_btn_resolve: "Résolue", al_loc: "Voir la position", al_none: "Aucune alerte.",
       al_banner: "{n} nouvelle(s) alerte(s), appuyez ici", ow_kind_alerts: "Alertes", ev_alert_create: "Alerte envoyée", ev_alert_update: "Alerte mise à jour",
+      sub_stats: "Chiffres et activité, sans données personnelles.",
+      st_notice: "Chiffres globaux uniquement : ni noms ni positions.", st_days: "jours", st_cases: "Dossiers", st_pending: "En attente", st_review: "En révision", st_closed: "Clos", st_reports: "Rapports terrain", st_msgs: "Messages", st_alerts: "Demandes d'assistance", st_backup: "Renfort", st_danger: "Danger", st_resolved: "Alertes résolues", st_sharing: "Agents partageant leur position", st_users: "Utilisateurs actifs",
+      aud_all: "Tout", aud_login: "Connexions", aud_admin: "Actions administrateur",
+      loc_my: "Partage de ma position", loc_consent: "Vous décidez. Votre position n'est partagée que si vous l'activez, mise à jour chaque minute tant que l'app est ouverte, et supprimée quand vous désactivez, vous déconnectez, ou après 24 h sans mise à jour. Seule la dernière position est conservée, sans historique.",
+      loc_on: "Partage actif. Dernière mise à jour :", loc_off: "Le partage de position est désactivé.", loc_btn_on: "Activer le partage de position", loc_btn_off: "Désactiver le partage de position", loc_nogps: "Votre téléphone ne supporte pas le GPS ou vous n'avez pas autorisé l'accès.",
+      loc_title: "Position des agents", loc_refresh: "Actualiser", loc_note: "Uniquement les agents qui ont choisi de partager. Chaque consultation est journalisée.", loc_forbidden: "Vous n'êtes pas autorisé à voir la position des agents.",
+      loc_updated: "Dernière mise à jour", loc_pos: "Position", loc_none: "Aucun agent ne partage sa position.", loc_now: "à l'instant", loc_old: "ancienne",
+      ow_loc_title: "Qui peut voir la position des agents", ow_loc_note: "Choisissez les rôles autorisés à consulter la position des agents qui partagent. Chaque consultation est journalisée.", ow_saved: "Enregistré.",
+      ev_location_view: "Position consultée", ev_location_settings: "Règle de position modifiée", ev_location_share_on: "Partage de position activé", ev_location_share_off: "Partage de position désactivé",
       footer: "© 2026 DC Security Systems · Detection & Control · Bêta V3.0"
     },
     en: {
@@ -146,6 +164,15 @@
       al_notice_resp: "Alerts from agents in your scope. Mark it received when you take it on, resolved when done.",
       al_st_new: "New", al_st_ack: "Received", al_st_resolved: "Resolved", al_btn_ack: "Received", al_btn_resolve: "Resolved", al_loc: "View location", al_none: "No alerts.",
       al_banner: "{n} new alert(s), tap here", ow_kind_alerts: "Alerts", ev_alert_create: "Alert sent", ev_alert_update: "Alert updated",
+      sub_stats: "Figures and activity, without personal data.",
+      st_notice: "Global figures only: no names or positions.", st_days: "days", st_cases: "Cases", st_pending: "Pending", st_review: "In review", st_closed: "Closed", st_reports: "Field reports", st_msgs: "Messages", st_alerts: "Assistance requests", st_backup: "Backup", st_danger: "Danger", st_resolved: "Resolved alerts", st_sharing: "Agents sharing location", st_users: "Active users",
+      aud_all: "All", aud_login: "Sign-ins", aud_admin: "Admin actions",
+      loc_my: "My location sharing", loc_consent: "Your choice. Your position is shared only when you turn it on, updated every minute while the app is open, and deleted when you turn it off, sign out, or after 24 h without an update. Only the latest position is kept, no history.",
+      loc_on: "Sharing on. Last update:", loc_off: "Location sharing is off.", loc_btn_on: "Turn on location sharing", loc_btn_off: "Turn off location sharing", loc_nogps: "Your phone does not support GPS or you did not allow access.",
+      loc_title: "Agent positions", loc_refresh: "Refresh", loc_note: "Only agents who chose to share. Every view is logged.", loc_forbidden: "You are not authorized to see agent positions.",
+      loc_updated: "Last update", loc_pos: "Position", loc_none: "No agent is sharing a position.", loc_now: "just now", loc_old: "old",
+      ow_loc_title: "Who can see agent positions", ow_loc_note: "Choose which roles may view positions of agents who share. Every view is logged.", ow_saved: "Saved.",
+      ev_location_view: "Position viewed", ev_location_settings: "Location rule changed", ev_location_share_on: "Location sharing on", ev_location_share_off: "Location sharing off",
       footer: "© 2026 DC Security Systems · Detection & Control · Beta V3.0"
     }
   };
