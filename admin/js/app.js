@@ -253,6 +253,7 @@
       var list = (r.data || []).length ? r.data.map(function (x) { return '<div class="msg"><small>' + esc(fmtDate(x.created_at)) + '</small>' + esc(x.body) + '</div>'; }).join('') : '<p class="muted">' + t('field_empty') + '</p>';
       var sentNote = S.alertSent ? '<div class="welcome">' + t('al_sent') + '</div>' : ''; S.alertSent = false;
       var locCard = '<div class="card" style="margin-top:14px"><h2>' + t('loc_my') + '</h2><p class="muted">' + t('loc_consent') + '</p>' +
+        '<div class="actions" style="margin-bottom:10px"><button class="btn" data-action="checkin">' + t('ck_btn') + '</button>' + (S.lastCheckin ? ' <span class="muted">' + t('ck_done') + ' ' + esc(fmtDate(S.lastCheckin)) + '</span>' : '') + '</div>' +
         (S.sharing ? '<p>' + t('loc_on') + ' <span id="locLast">' + (S.lastLoc ? esc(fmtDate(S.lastLoc)) : '…') + '</span></p><div class="actions"><button class="btn" data-action="locoff">' + t('loc_btn_off') + '</button></div>'
                    : '<p class="muted">' + t('loc_off') + '</p><div class="actions"><button class="btn primary" data-action="locon">' + t('loc_btn_on') + '</button></div>') + '</div>';
       return sentNote + alertCard + locCard + '<div class="card" style="margin-top:14px"><h2>DC Field</h2><p class="muted">' + t('field_text') + '</p>' +
@@ -267,9 +268,11 @@
     return sb.from('cases').select('id,ref,type,status,description,created_at').order('created_at', { ascending: false }).limit(100).then(function (r) {
       failIf(r);
       var canAdv = CAN_ADVANCE_CASE.indexOf(role()) >= 0;
+      S.caseList = (r.data || []).map(function (c) { return { id: c.id, ref: c.ref }; });
       var rows = (r.data || []).map(function (c) {
         var next = CASE_STATUS.indexOf(c.status) < CASE_STATUS.length - 1;
-        var act = (canAdv && next) ? '<button class="btn" data-action="advance" data-id="' + esc(c.id) + '" data-status="' + esc(c.status) + '">' + t('advance') + '</button>' : '<span class="muted">—</span>';
+        var det = '<button class="btn" data-action="casedetail" data-id="' + esc(c.id) + '">' + t('cd_btn') + '</button> ';
+        var act = det + (canAdv && next ? '<button class="btn" data-action="advance" data-id="' + esc(c.id) + '" data-status="' + esc(c.status) + '">' + t('advance') + '</button>' : '');
         return '<tr><td>' + esc(c.ref) + '</td><td>' + t('type_' + c.type) + '</td><td>' + statusPill(c.status) + '</td><td>' + esc(c.description) + '</td><td>' + esc(fmtDate(c.created_at)) + '</td><td>' + act + '</td></tr>';
       }).join('');
       var btn = CAN_CREATE_CASE.indexOf(role()) >= 0 ? '<button class="btn primary" data-action="newcase">' + t('new_case') + '</button>' : '';
@@ -371,7 +374,11 @@
         return '<tr><td>' + esc(l.display_name || '—') + '</td><td>' + t('role_' + l.role) + '</td><td>' + esc(ageLabel(l.updated_at)) + (stale ? ' <span class="pill yellow">' + t('loc_old') + '</span>' : '') +
           '</td><td><a href="https://www.openstreetmap.org/?mlat=' + encodeURIComponent(l.lat) + '&mlon=' + encodeURIComponent(l.lng) + '#map=17/' + encodeURIComponent(l.lat) + '/' + encodeURIComponent(l.lng) + '" target="_blank" rel="noopener">' + t('al_loc') + '</a></td></tr>';
       }).join('');
-      return head + '<div class="card"><p class="muted">' + t('loc_note') + '</p>' + table([t('th_agent'), t('th_role'), t('loc_updated'), t('loc_pos')], rows, t('loc_none')) + '</div>';
+      return sb.rpc('list_checkins').then(function (k) {
+        var krows = ((k && k.data) || []).map(function (x) { return '<tr><td>' + esc(x.display_name || '—') + '</td><td>' + esc(ageLabel(x.checked_at)) + '</td></tr>'; }).join('');
+        return head + '<div class="card"><p class="muted">' + t('loc_note') + '</p>' + table([t('th_agent'), t('th_role'), t('loc_updated'), t('loc_pos')], rows, t('loc_none')) + '</div>' +
+          '<div class="section-head"><h2>' + t('ck_title') + '</h2></div><div class="card">' + table([t('th_agent'), t('loc_updated')], krows, t('ck_none')) + '</div>';
+      });
     });
   }
   var agentsBase = pages.agents;
@@ -600,8 +607,26 @@
     m.innerHTML = '<div class="modal" role="dialog" aria-modal="true"><h2>' + t('new_case') + '</h2><div class="notice">' + t('case_warn') + '</div>' +
       '<form data-form="case"><label for="cType">' + t('th_type') + '</label><select id="cType" name="type">' + types + '</select>' +
       '<label for="cDesc">' + t('case_desc') + '</label><textarea id="cDesc" name="desc" maxlength="400" placeholder="' + esc(t('case_desc_ph')) + '"></textarea>' +
+      '<label style="display:flex;gap:8px;align-items:center"><input type="checkbox" name="share" style="width:auto"> ' + t('cd_here') + '</label>' +
       '<p class="hint" id="cHint"></p><div class="actions"><button class="btn" type="button" data-action="closemodal">' + t('cancel') + '</button><button class="btn primary" type="submit">' + t('case_save') + '</button></div></form></div>';
     m.hidden = false; var d = $('#cDesc'); if (d) d.focus();
+  }
+  function openCaseDetail(id) {
+    var m = $('#modal');
+    m.innerHTML = '<div class="modal"><p class="muted">' + t('loading') + '</p></div>'; m.hidden = false;
+    sb.rpc('case_view', { p_id: id }).then(function (r) {
+      if (r.error || !r.data) { m.innerHTML = '<div class="modal"><div class="notice">' + esc(t('denied_server')) + '</div><div class="actions"><button class="btn" data-action="closemodal">' + t('lg_close') + '</button></div></div>'; return; }
+      var c = r.data.case, ev = r.data.events || [], lk = r.data.links || [];
+      var loc = (c.lat != null && c.lng != null) ? '<p><a href="https://www.openstreetmap.org/?mlat=' + encodeURIComponent(c.lat) + '&mlon=' + encodeURIComponent(c.lng) + '#map=17/' + encodeURIComponent(c.lat) + '/' + encodeURIComponent(c.lng) + '" target="_blank" rel="noopener">' + t('cd_place') + '</a></p>' : '';
+      var hist = ev.map(function (e) { return '<div class="msg"><small>' + esc(fmtDate(e.at)) + ' · ' + esc(e.actor) + '</small>' + t('cd_a_' + e.action) + (e.detail ? ': ' + esc(e.detail) : '') + '</div>'; }).join('');
+      var links = lk.length ? lk.map(function (l) { return '<div class="msg"><strong>' + esc(l.ref) + '</strong> · ' + statusPill(l.status) + '</div>'; }).join('') : '<p class="muted">' + t('cd_nolinks') + '</p>';
+      var linkable = (S.caseList || []).filter(function (x) { return x.id !== c.id && !lk.some(function (l) { return l.id === x.id; }); });
+      var canLink = ['central', 'department', 'station'].indexOf(role()) >= 0 && linkable.length;
+      var form = canLink ? '<form data-form="caselink" data-case="' + esc(c.id) + '"><label for="clOther">' + t('cd_link_to') + '</label><select id="clOther" name="other">' + linkable.map(function (x) { return '<option value="' + esc(x.id) + '">' + esc(x.ref) + '</option>'; }).join('') + '</select><p class="hint" id="clMsg"></p><div class="actions" style="margin-top:8px"><button class="btn" type="submit">' + t('cd_link_btn') + '</button></div></form>' : '';
+      m.innerHTML = '<div class="modal" role="dialog" aria-modal="true"><h2>' + esc(c.ref) + ' · ' + t('type_' + c.type) + ' ' + statusPill(c.status) + '</h2>' +
+        '<p>' + esc(c.description) + '</p>' + loc + '<p class="hint">' + t('cd_privacy') + '</p><h3>' + t('cd_hist') + '</h3>' + hist + '<h3>' + t('cd_links') + '</h3>' + links + form +
+        '<div class="actions"><button class="btn" type="button" data-action="closemodal">' + t('lg_close') + '</button></div></div>';
+    });
   }
   function closeModal() { var m = $('#modal'); m.hidden = true; m.innerHTML = ''; }
 
@@ -668,6 +693,8 @@
         render();
       });
     }
+    else if (a === 'casedetail') openCaseDetail(el.dataset.id);
+    else if (a === 'checkin') { sb.rpc('safety_checkin').then(function (r) { if (r.error) alert(t('save_fail') + r.error.message); else { S.lastCheckin = Date.now(); render(); } }); }
     else if (a === 'locon') startSharing();
     else if (a === 'locoff') stopSharing(false);
     else if (a === 'locrefresh') render();
@@ -768,6 +795,15 @@
     }
     if (!S.user || !isActive()) return;
     if (kind === 'chat') { ask(fd.get('q')); return; }
+    if (kind === 'caselink') {
+      var cid = f.dataset.case, other = String(fd.get('other') || '');
+      if (!cid || !other) return;
+      sb.from('case_links').insert({ case_a: cid, case_b: other }).then(function (r) {
+        if (r.error) { msgErr($('#clMsg'), t('save_fail'), r.error); return; }
+        openCaseDetail(cid);
+      });
+      return;
+    }
     if (kind === 'alert') {
       var ak = String(fd.get('kind')); if (['backup', 'danger'].indexOf(ak) < 0) return;
       var anote = String(fd.get('note') || '').trim().slice(0, 300), share = !!fd.get('share');
@@ -797,10 +833,16 @@
       var desc = String(fd.get('desc') || '').trim(), type = String(fd.get('type'));
       if (!desc) { $('#cHint').textContent = t('case_need'); return; }
       if (CASE_TYPES.indexOf(type) < 0) return;
-      sb.from('cases').insert({ type: type, description: desc.slice(0, 400) }).then(function (r) {
-        if (r.error) { msgErr($('#cHint'), t('save_fail'), r.error); return; }
-        closeModal(); render();
-      });
+      var saveCase = function (lat, lng) {
+        var row = { type: type, description: desc.slice(0, 400) };
+        if (lat != null && lng != null) { row.lat = lat; row.lng = lng; }
+        sb.from('cases').insert(row).then(function (r) {
+          if (r.error) { msgErr($('#cHint'), t('save_fail'), r.error); return; }
+          closeModal(); render();
+        });
+      };
+      if (fd.get('share') && navigator.geolocation) navigator.geolocation.getCurrentPosition(function (p) { saveCase(p.coords.latitude, p.coords.longitude); }, function () { saveCase(null, null); }, { timeout: 8000, maximumAge: 30000 });
+      else saveCase(null, null);
       return;
     }
     if (kind === 'msg') {

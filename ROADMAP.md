@@ -17,8 +17,9 @@ Lejand: **REYÈL** = konekte ak backend epi teste · **DEMO** = done oswa konpò
 | Pataj pozisyon ajan (opt-in), Owner chwazi kiyès ka wè, dènye pozisyon sèlman, efase apre 24 èdtan, chak konsiltasyon audite | REYÈL (RLS/RPC teste). Mete ajou sèlman pandan app la louvri |
 | DC Statistics (Owner/Central, chif global san done pèsonèl) | REYÈL |
 | Istorik koneksyon ak aksyon administratè (filt nan Audit) | REYÈL |
-| Dosye ki konekte (lyen ant dosye) ak istwa dosye detaye | PLANIFYE (pwochen etap) |
-| Konfimasyon sekirite ajan, estati sèvis | PLANIFYE |
+| Dosye ki konekte (lyen), istwa dosye (kreyasyon, estati, lyen), konsiltasyon audite, pozisyon evènman opsyonèl | REYÈL (RLS teste) |
+| Konfimasyon sekirite ajan ("Mwen an sekirite") | REYÈL |
+| Estati sèvis pou demann asistans (Nouvo/Resevwa/Rezoud) | REYÈL (DC Alert) |
 | Deteksyon reyèl (kapte, kamera) | PLANIFYE, retire nan app la jiskaske ekipman ak tès egziste |
 | Rekipèrasyon modpas pa imèl | REYÈL nan kòd; bezwen Site URL ak Redirect URLs nan Supabase |
 | Dezaktive sign up piblik | Aksyon manyèl nan Supabase |

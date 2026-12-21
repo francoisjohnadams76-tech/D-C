@@ -57,6 +57,9 @@
       loc_updated: "Dènye mizajou", loc_pos: "Pozisyon", loc_none: "Pa gen ajan k ap pataje pozisyon.", loc_now: "kounye a", loc_old: "ansyen",
       ow_loc_title: "Kiyès ka wè pozisyon ajan yo", ow_loc_note: "Chwazi ki wòl ki gen dwa konsilte pozisyon ajan ki pataje yo. Chak konsiltasyon anrejistre nan odit la.", ow_saved: "Anrejistre.",
       ev_location_view: "Pozisyon konsilte", ev_location_settings: "Règ pozisyon chanje", ev_location_share_on: "Pataj pozisyon aktive", ev_location_share_off: "Pataj pozisyon dezaktive",
+      cd_btn: "Detay", cd_here: "Mete pozisyon kote evènman an te fèt (opsyonèl)", cd_place: "Wè kote evènman an", cd_hist: "Istwa dosye", cd_links: "Dosye ki konekte", cd_nolinks: "Pa gen dosye ki konekte.", cd_link_to: "Konekte ak yon lòt dosye", cd_link_btn: "Konekte dosye yo",
+      cd_a_created: "Kreye", cd_a_status: "Estati chanje", cd_a_linked: "Konekte ak", cd_privacy: "Konsiltasyon dosye sa a anrejistre nan odit la. Gade sèlman sa ou bezwen epi pwoteje vi prive moun ki nan dosye a.",
+      ck_btn: "Mwen an sekirite", ck_done: "Konfime:", ck_title: "Dènye konfimasyon sekirite", ck_none: "Pa gen konfimasyon resan.", ev_case_view: "Dosye konsilte", ev_case_link: "Dosye konekte", ev_safety_checkin: "Konfimasyon sekirite",
       footer: "© 2026 DC Security Systems · Detection & Control · Beta V3.0"
     },
     fr: {
@@ -115,6 +118,9 @@
       loc_updated: "Dernière mise à jour", loc_pos: "Position", loc_none: "Aucun agent ne partage sa position.", loc_now: "à l'instant", loc_old: "ancienne",
       ow_loc_title: "Qui peut voir la position des agents", ow_loc_note: "Choisissez les rôles autorisés à consulter la position des agents qui partagent. Chaque consultation est journalisée.", ow_saved: "Enregistré.",
       ev_location_view: "Position consultée", ev_location_settings: "Règle de position modifiée", ev_location_share_on: "Partage de position activé", ev_location_share_off: "Partage de position désactivé",
+      cd_btn: "Détail", cd_here: "Ajouter la position du lieu de l'événement (facultatif)", cd_place: "Voir le lieu de l'événement", cd_hist: "Historique du dossier", cd_links: "Dossiers liés", cd_nolinks: "Aucun dossier lié.", cd_link_to: "Lier à un autre dossier", cd_link_btn: "Lier les dossiers",
+      cd_a_created: "Créé", cd_a_status: "Statut modifié", cd_a_linked: "Lié à", cd_privacy: "La consultation de ce dossier est journalisée. Ne consultez que le nécessaire et protégez la vie privée des personnes concernées.",
+      ck_btn: "Je suis en sécurité", ck_done: "Confirmé :", ck_title: "Dernières confirmations de sécurité", ck_none: "Aucune confirmation récente.", ev_case_view: "Dossier consulté", ev_case_link: "Dossiers liés", ev_safety_checkin: "Confirmation de sécurité",
       footer: "© 2026 DC Security Systems · Detection & Control · Bêta V3.0"
     },
     en: {
@@ -173,6 +179,9 @@
       loc_updated: "Last update", loc_pos: "Position", loc_none: "No agent is sharing a position.", loc_now: "just now", loc_old: "old",
       ow_loc_title: "Who can see agent positions", ow_loc_note: "Choose which roles may view positions of agents who share. Every view is logged.", ow_saved: "Saved.",
       ev_location_view: "Position viewed", ev_location_settings: "Location rule changed", ev_location_share_on: "Location sharing on", ev_location_share_off: "Location sharing off",
+      cd_btn: "Detail", cd_here: "Add the location of the event (optional)", cd_place: "View event location", cd_hist: "Case history", cd_links: "Linked cases", cd_nolinks: "No linked cases.", cd_link_to: "Link to another case", cd_link_btn: "Link the cases",
+      cd_a_created: "Created", cd_a_status: "Status changed", cd_a_linked: "Linked to", cd_privacy: "Viewing this case is logged. Only view what you need and protect the privacy of people in the case.",
+      ck_btn: "I am safe", ck_done: "Confirmed:", ck_title: "Latest safety confirmations", ck_none: "No recent confirmations.", ev_case_view: "Case viewed", ev_case_link: "Cases linked", ev_safety_checkin: "Safety confirmation",
       footer: "© 2026 DC Security Systems · Detection & Control · Beta V3.0"
     }
   };
