@@ -13,7 +13,8 @@ Lejand: **REYÈL** = konekte ak backend epi teste · **DEMO** = done oswa konpò
 | Òganizasyon ak peyi/lang (`organizations.country`, `default_lang`) | REYÈL nan baz la; plizyè òganizasyon pa gen UI ankò |
 | DC Assistant | DEMO (mo kle). Vrè AI bezwen yon kle API sèvè (PLANIFYE) |
 | DC Field `index.html` (radar, sib) | DEMO. Kamera ak GPS se reyèl nan telefòn |
-| DC Detection | PLANIFYE, san deteksyon reyèl |
+| DC Alert: ajan Field mande bakup/danje, estasyon-depatman-Central resevwa ak rezoud (RLS teste, odit) | REYÈL. Limit: bezwen entènèt epi yon moun ak app la louvri; pa gen notifikasyon push |
+| Deteksyon reyèl (kapte, kamera) | PLANIFYE, retire nan app la jiskaske ekipman ak tès egziste |
 | Rekipèrasyon modpas pa imèl | REYÈL nan kòd; bezwen Site URL ak Redirect URLs nan Supabase |
 | Dezaktive sign up piblik | Aksyon manyèl nan Supabase |
 | Backup, plan peye | PLANIFYE (anvan vrè done kliyan) |

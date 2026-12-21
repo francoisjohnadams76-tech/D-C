@@ -10,18 +10,18 @@
   var NAMES = {
     dashboard: 'Dashboard', owner: 'DC Owner', central: 'DC Central', department: 'DC Department', station: 'DC Station',
     field: 'DC Field', cases: 'Case Center', agents: 'Agent Center', access: 'Access Control', audit: 'Audit & Reports',
-    network: 'DC Network', assistant: 'DC Assistant', health: 'System Health', detection: 'DC Detection'
+    network: 'DC Network', assistant: 'DC Assistant', health: 'System Health', alerts: 'DC Alert'
   };
-  var ICONS = { dashboard: '▦', owner: '◈', central: '⌂', department: '▤', station: '⌖', field: '◇', cases: '▣', agents: '◎', access: '♙', audit: '≡', network: '⌘', assistant: '✧', health: '⚙', detection: '◉' };
+  var ICONS = { dashboard: '▦', owner: '◈', central: '⌂', department: '▤', station: '⌖', field: '◇', cases: '▣', agents: '◎', access: '♙', audit: '≡', network: '⌘', assistant: '✧', health: '⚙', alerts: '!' };
   var WS_PAGES = ['dashboard', 'owner', 'central', 'department', 'station', 'field'];
-  var OPS_PAGES = ['cases', 'agents', 'access', 'audit', 'network', 'assistant', 'health', 'detection'];
+  var OPS_PAGES = ['cases', 'agents', 'access', 'audit', 'network', 'assistant', 'health', 'alerts'];
   var ALL_PAGES = WS_PAGES.concat(OPS_PAGES);
   // Sa a sèlman kontwole meni yo. Vrè pwoteksyon an se règ RLS ak fonksyon sou sèvè a.
   var ROLE_PAGES = {
-    owner: ['dashboard', 'owner', 'central', 'department', 'station', 'field', 'cases', 'agents', 'access', 'audit', 'network', 'assistant', 'health', 'detection'],
-    central: ['dashboard', 'central', 'department', 'station', 'cases', 'agents', 'audit', 'network', 'assistant', 'health', 'detection'],
-    department: ['dashboard', 'department', 'cases', 'agents', 'network', 'assistant'],
-    station: ['dashboard', 'station', 'cases', 'agents', 'network', 'assistant'],
+    owner: ['dashboard', 'owner', 'central', 'department', 'station', 'field', 'cases', 'agents', 'access', 'audit', 'network', 'assistant', 'health', 'alerts'],
+    central: ['dashboard', 'central', 'department', 'station', 'cases', 'agents', 'audit', 'network', 'assistant', 'health', 'alerts'],
+    department: ['dashboard', 'department', 'alerts', 'cases', 'agents', 'network', 'assistant'],
+    station: ['dashboard', 'station', 'alerts', 'cases', 'agents', 'network', 'assistant'],
     field: ['dashboard', 'field', 'cases', 'network', 'assistant']
   };
   var HOME = { owner: 'owner', central: 'central', department: 'department', station: 'station', field: 'field' };
@@ -194,7 +194,7 @@
         return '<tr><td>' + esc(u.display_name || '—') + '</td><td><span class="mono">' + esc(u.login_code ? fmtCode(u.login_code) : '—') + '</span></td><td>' + rsel + '</td><td>' + esc(dn[u.department_id] || '—') + ' / ' + esc(sn[u.station_id] || '—') + '</td><td>' + chk + '</td><td>' + act + '</td></tr>';
       }).join('');
 
-      var kinds = ['cases', 'reports', 'messages', 'agents'];
+      var kinds = ['cases', 'reports', 'messages', 'agents', 'alerts'];
       var kindBtn = kinds.map(function (k) { return '<button class="btn" data-action="ownerread" data-kind="' + k + '">' + t('ow_kind_' + (k === 'messages' ? 'msgs' : k)) + '</button>'; }).join(' ');
       var problems = (ov.problems || []);
       var probRows = problems.map(function (e) {
@@ -220,6 +220,9 @@
     else if (kind === 'messages') body = table([t('net_from'), t('th_to'), t('net_msg'), t('th_date')], rows.map(function (r) {
       return '<tr><td>' + esc(r.from_label) + '</td><td>' + t('role_' + r.to_role) + '</td><td>' + esc(r.body) + '</td><td>' + esc(fmtDate(r.created_at)) + '</td></tr>';
     }).join(''), t('net_empty'));
+    else if (kind === 'alerts') body = table([t('th_status'), t('th_type'), t('th_author'), t('al_note'), t('th_date')], rows.map(function (r) {
+      return '<tr><td>' + alertStatus(r.status) + '</td><td>' + alertKind(r.kind) + '</td><td>' + esc(r.author || '—') + '</td><td>' + esc(r.note || '—') + '</td><td>' + esc(fmtDate(r.created_at)) + '</td></tr>';
+    }).join(''), t('al_none'));
     else body = table([t('th_agent'), t('th_avail'), t('th_tasks')], rows.map(function (r) {
       return '<tr><td>' + esc(r.name) + '</td><td>' + (r.busy ? t('av_busy') : t('av_available')) + '</td><td>' + r.tasks + '</td></tr>';
     }).join(''), t('no_activity'));
@@ -232,10 +235,21 @@
 
   pages.field = function () {
     if (role() === 'owner') return ownerReadOnly('reports');
-    return sb.from('field_reports').select('body,created_at').eq('created_by', S.user.id).order('created_at', { ascending: false }).limit(50).then(function (r) {
-      failIf(r);
+    return Promise.all([
+      sb.from('field_reports').select('body,created_at').eq('created_by', S.user.id).order('created_at', { ascending: false }).limit(50),
+      sb.from('alerts').select('kind,status,created_at').eq('created_by', S.user.id).order('created_at', { ascending: false }).limit(5)
+    ]).then(function (rr) {
+      var r = rr[0]; failIf(r); failIf(rr[1]);
+      var myAl = (rr[1].data || []).map(function (a) { return '<div class="msg"><small>' + esc(fmtDate(a.created_at)) + '</small>' + alertKind(a.kind) + ' · ' + alertStatus(a.status) + '</div>'; }).join('');
+      var alertCard = '<div class="card alertcard"><h2>' + t('al_title') + '</h2><div class="notice">' + t('al_notice_field') + '</div>' +
+        '<form data-form="alert"><label for="alKind">' + t('th_type') + '</label><select id="alKind" name="kind"><option value="backup">' + t('al_kind_backup') + '</option><option value="danger">' + t('al_kind_danger') + '</option></select>' +
+        '<label for="alNote">' + t('al_note') + '</label><textarea id="alNote" name="note" maxlength="300" style="min-height:60px"></textarea>' +
+        '<label style="display:flex;gap:8px;align-items:center"><input type="checkbox" name="share" checked style="width:auto"> ' + t('al_share') + '</label>' +
+        '<p class="hint" id="alMsg"></p><div class="actions" style="margin-top:10px"><button class="btn danger" type="submit">' + t('al_send') + '</button></div></form>' +
+        (myAl ? '<h3>' + t('al_my') + '</h3>' + myAl : '') + '</div>';
       var list = (r.data || []).length ? r.data.map(function (x) { return '<div class="msg"><small>' + esc(fmtDate(x.created_at)) + '</small>' + esc(x.body) + '</div>'; }).join('') : '<p class="muted">' + t('field_empty') + '</p>';
-      return '<div class="card"><h2>DC Field</h2><p class="muted">' + t('field_text') + '</p>' +
+      var sentNote = S.alertSent ? '<div class="welcome">' + t('al_sent') + '</div>' : ''; S.alertSent = false;
+      return sentNote + alertCard + '<div class="card" style="margin-top:14px"><h2>DC Field</h2><p class="muted">' + t('field_text') + '</p>' +
         '<form data-form="field"><label for="fieldNote">' + t('field_label') + '</label><textarea id="fieldNote" name="note" maxlength="500" placeholder="' + esc(t('field_ph')) + '"></textarea>' +
         '<p class="hint" id="fieldMsg"></p><div class="actions" style="margin-top:10px"><button class="btn primary" type="submit">' + t('field_submit') + '</button></div></form></div>' +
         '<div class="section-head"><h2>' + t('field_reports') + '</h2></div><div class="card">' + list + '</div>';
@@ -314,13 +328,41 @@
       '<div class="card"><h3>' + t('asst_try') + '</h3>' + qs + '</div></div>');
   };
 
-  pages.detection = function () {
-    var items = ['sensors', 'cameras', 'alerts', 'integration', 'tests', 'legal'].map(function (k) {
-      return '<tr><td>' + t('det_i_' + k) + '</td><td><span class="pill yellow">' + t('det_planned') + '</span></td></tr>';
-    }).join('');
-    return Promise.resolve('<div class="card"><h2>DC Detection</h2><div class="notice">' + t('det_notice') + '</div><p class="muted">' + t('det_text') + '</p>' +
-      '<h3>' + t('det_road') + '</h3>' + table([t('det_item'), t('th_status')], items, '') + '<p class="hint">' + t('det_mock') + '</p></div>');
+  function alertKind(k) { return t('al_kind_' + k); }
+  function alertStatus(st) { return '<span class="pill ' + (st === 'new' ? 'red' : (st === 'ack' ? 'yellow' : 'green')) + '">' + t('al_st_' + st) + '</span>'; }
+  function mapLink(a) { return (a.lat != null && a.lng != null) ? ' <a href="https://www.openstreetmap.org/?mlat=' + encodeURIComponent(a.lat) + '&mlon=' + encodeURIComponent(a.lng) + '#map=17/' + encodeURIComponent(a.lat) + '/' + encodeURIComponent(a.lng) + '" target="_blank" rel="noopener">' + t('al_loc') + '</a>' : ''; }
+
+  pages.alerts = function () {
+    if (role() === 'owner') return ownerReadOnly('alerts');
+    return sb.from('alerts').select('id,kind,note,lat,lng,status,author,created_at').order('created_at', { ascending: false }).limit(100).then(function (r) {
+      failIf(r);
+      var rows = (r.data || []).map(function (a) {
+        var act = a.status === 'new' ? '<button class="btn primary" data-action="alertset" data-id="' + esc(a.id) + '" data-status="ack">' + t('al_btn_ack') + '</button>'
+          : (a.status === 'ack' ? '<button class="btn" data-action="alertset" data-id="' + esc(a.id) + '" data-status="resolved">' + t('al_btn_resolve') + '</button>' : '<span class="muted">—</span>');
+        return '<tr><td>' + alertStatus(a.status) + '</td><td>' + alertKind(a.kind) + '</td><td>' + esc(a.author || '—') + '</td><td>' + esc(a.note || '—') + mapLink(a) + '</td><td>' + esc(fmtDate(a.created_at)) + '</td><td>' + act + '</td></tr>';
+      }).join('');
+      return '<div class="notice">' + t('al_notice_resp') + '</div><div class="card"><h2>DC Alert</h2>' +
+        table([t('th_status'), t('th_type'), t('th_author'), t('al_note'), t('th_date'), t('th_action')], rows, t('al_none')) + '</div>';
+    });
   };
+
+  // ----- Bannyè alèt (responsab yo) -----
+  function setBanner() {
+    var el = $('#alertBanner'); if (!el) return;
+    var n = S.alertCount || 0;
+    el.hidden = n <= 0;
+    el.innerHTML = n > 0 ? '<button data-action="go" data-page="alerts">' + esc(t('al_banner').replace('{n}', n)) + '</button>' : '';
+  }
+  function pollAlerts() {
+    if (!S.user || !isActive() || ['central', 'department', 'station'].indexOf(role()) < 0 || !navigator.onLine) return;
+    sb.from('alerts').select('id', { count: 'exact', head: true }).eq('status', 'new').then(function (r) {
+      if (r.error) return;
+      var n = r.count || 0;
+      if (n > (S.alertCount || 0)) { try { if (navigator.vibrate) navigator.vibrate([200, 100, 200]); } catch (e) {} }
+      S.alertCount = n; setBanner();
+    }, function () {});
+  }
+  setInterval(pollAlerts, 15000);
 
   pages.health = function () {
     function row(label, val, cls) { return '<tr><td>' + label + '</td><td><span class="pill ' + (cls || '') + '">' + val + '</span></td></tr>'; }
@@ -434,7 +476,7 @@
     var ops = OPS_PAGES.filter(can).map(navBtn).join('');
     var mobile = allowedPages().map(function (p) { return '<button class="' + (p === S.page ? 'active' : '') + '" data-action="go" data-page="' + p + '"><span>' + ICONS[p] + '</span>' + NAMES[p].replace('DC ', '') + '</button>'; }).join('');
     return '<div class="app"><aside class="side">' + brand() +
-      '<div class="nav-label">' + t('nav_ws') + '</div><nav class="nav">' + ws + '<div class="nav-label">' + t('nav_ops') + '</div>' + ops + '</nav><div class="side-note">' + t('side_note') + '</div></aside><main>' +
+      '<div class="nav-label">' + t('nav_ws') + '</div><nav class="nav">' + ws + '<div class="nav-label">' + t('nav_ops') + '</div>' + ops + '</nav><div class="side-note">' + t('side_note') + '</div></aside><main><div id="alertBanner" class="alertbar" hidden></div>' +
       '<div class="top"><div><div class="eyebrow">DC Security Systems</div><h1>' + NAMES[S.page] + '</h1><p class="sub">' + t('sub_' + S.page) + '</p></div>' +
       '<div class="top-right">' + langSwitch() + '<div class="userchip">' + t('signed_as') + '<strong>' + esc(userLabel()) + ' · ' + t('role_' + role()) + '</strong></div>' +
       '<button class="btn" data-action="logout">' + t('logout') + '</button><div class="status">' + t('demo_badge') + '</div></div></div>' +
@@ -456,7 +498,7 @@
     var tok = ++S.tok;
     pages[S.page]().then(function (html) {
       if (tok !== S.tok) return;
-      $('#body').innerHTML = welcomeHtml() + html;
+      $('#body').innerHTML = welcomeHtml() + html; setBanner();
       var chat = $('#chat'); if (chat) chat.scrollTop = chat.scrollHeight;
       if (focusSel) { var el = $(focusSel); if (el) el.focus(); }
     }).catch(function (err) {
@@ -550,6 +592,13 @@
         render();
       });
     }
+    else if (a === 'alertset') {
+      var nst = el.dataset.status; if (['ack', 'resolved'].indexOf(nst) < 0) return;
+      sb.from('alerts').update({ status: nst }).eq('id', el.dataset.id).select('id').then(function (r) {
+        if (r.error || !(r.data && r.data.length)) { alert(t('denied_server')); audit('denied', 'denied', 'alert'); }
+        pollAlerts(); render();
+      });
+    }
     else if (a === 'export') exportAudit();
     else if (a === 'ask') ask(el.dataset.q);
     else if (a === 'diagrun') runDiagnostics();
@@ -638,6 +687,21 @@
     }
     if (!S.user || !isActive()) return;
     if (kind === 'chat') { ask(fd.get('q')); return; }
+    if (kind === 'alert') {
+      var ak = String(fd.get('kind')); if (['backup', 'danger'].indexOf(ak) < 0) return;
+      var anote = String(fd.get('note') || '').trim().slice(0, 300), share = !!fd.get('share');
+      var btn = f.querySelector('button[type=submit]'); if (btn) btn.disabled = true;
+      var amsg = $('#alMsg'); if (amsg) amsg.textContent = t('loading');
+      var send = function (lat, lng) {
+        sb.from('alerts').insert({ kind: ak, note: anote, lat: lat, lng: lng }).then(function (r) {
+          if (r.error) { if (btn) btn.disabled = false; msgErr($('#alMsg'), t('al_err'), r.error); return; }
+          S.alertSent = true; render();
+        });
+      };
+      if (share && navigator.geolocation) navigator.geolocation.getCurrentPosition(function (p) { send(p.coords.latitude, p.coords.longitude); }, function () { send(null, null); }, { enableHighAccuracy: true, timeout: 8000, maximumAge: 30000 });
+      else send(null, null);
+      return;
+    }
 
     if (kind === 'field') {
       var note = String(fd.get('note') || '').trim();

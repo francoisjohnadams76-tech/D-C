@@ -66,3 +66,7 @@ button.module:hover{border-color:#31506a;background:#14283d}
 :focus-visible{outline:2px solid var(--blue);outline-offset:2px}
 @media(max-width:650px){.pubbar button{font-size:11px}}
 .pub-min{padding-bottom:0}.modal .langsw{justify-content:flex-end;margin-bottom:8px}
+.btn.danger{background:var(--red);border-color:var(--red);color:#2a0507;font-weight:800;width:100%;padding:14px}
+.alertcard{border-color:#6b2c30}
+.alertbar{position:sticky;top:0;z-index:12;margin-bottom:12px}.alertbar button{width:100%;background:var(--red);color:#2a0507;border:0;border-radius:12px;padding:12px;font-weight:800}
+.side{overflow-y:auto}.side-note{position:static;margin-top:14px}

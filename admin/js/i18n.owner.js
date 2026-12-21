@@ -41,6 +41,13 @@
       det_i_integration: "Koneksyon ak DC Field ak Case Center", det_i_tests: "Tès sou teren ak validasyon ekipman", det_i_legal: "Revizyon legal ak pwoteksyon done pa peyi",
       det_mock: "Nòt: imaj la se yon maquette vizyèl, se pa aplikasyon an ki deja genyen tout fonksyon sa yo. Chif ki parèt ladan l yo se egzanp demonstrasyon, pa done reyèl.",
       ow_org: "Òganizasyon (peyi · lang)", asst_demo: "Asistan lokal: reponn sou app la san entènèt (apre paj la chaje). Li pa gen AI ankò.",
+      sub_alerts: "Alèt bakup ak danje ajan teren yo.",
+      al_title: "Mande bakup / alèt danje", al_kind_backup: "Mande bakup", al_kind_danger: "Danje imedya", al_note: "Nòt (opsyonèl)", al_share: "Pataje pozisyon mwen ak alèt la",
+      al_send: "Voye alèt la", al_sent: "Alèt la voye. Estasyon ou, depatman ak Central ap wè l.", al_err: "Alèt la pa t kapab voye: ", al_my: "Dènye alèt ou yo",
+      al_notice_field: "Kanal anndan sistèm nan sèlman. Li mande entènèt epi yon moun ki gen app la louvri. Pou danje imedya, rele sèvis ijans yo dirèkteman.",
+      al_notice_resp: "Alèt ajan yo ki nan zòn ou. Make l resevwa lè w pran li an chaj, epi rezoud lè l fini.",
+      al_st_new: "Nouvo", al_st_ack: "Resevwa", al_st_resolved: "Rezoud", al_btn_ack: "Resevwa", al_btn_resolve: "Rezoud", al_loc: "Wè pozisyon", al_none: "Pa gen alèt.",
+      al_banner: "{n} nouvo alèt, peze isit la", ow_kind_alerts: "Alèt", ev_alert_create: "Alèt voye", ev_alert_update: "Alèt mete ajou",
       footer: "© 2026 DC Security Systems · Detection & Control · Beta V3.0"
     },
     fr: {
@@ -83,6 +90,13 @@
       det_i_integration: "Liaison avec DC Field et Case Center", det_i_tests: "Tests terrain et validation du matériel", det_i_legal: "Revue juridique et protection des données par pays",
       det_mock: "Note : l'image est une maquette visuelle, pas l'application qui possède déjà toutes ces fonctions. Les chiffres qui y figurent sont des exemples de démonstration, pas des données réelles.",
       ow_org: "Organisation (pays · langue)", asst_demo: "Assistant local : répond sur l'app sans internet (une fois la page chargée). Pas d'IA pour l'instant.",
+      sub_alerts: "Alertes de renfort et de danger des agents de terrain.",
+      al_title: "Demander du renfort / alerte danger", al_kind_backup: "Demander du renfort", al_kind_danger: "Danger immédiat", al_note: "Note (facultative)", al_share: "Partager ma position avec l'alerte",
+      al_send: "Envoyer l'alerte", al_sent: "Alerte envoyée. Votre station, département et le Central la voient.", al_err: "Impossible d'envoyer l'alerte : ", al_my: "Vos dernières alertes",
+      al_notice_field: "Canal interne uniquement. Il exige internet et quelqu'un avec l'app ouverte. En cas de danger immédiat, appelez directement les secours.",
+      al_notice_resp: "Alertes des agents de votre périmètre. Marquez-la reçue quand vous la prenez en charge, résolue une fois terminée.",
+      al_st_new: "Nouvelle", al_st_ack: "Reçue", al_st_resolved: "Résolue", al_btn_ack: "Reçue", al_btn_resolve: "Résolue", al_loc: "Voir la position", al_none: "Aucune alerte.",
+      al_banner: "{n} nouvelle(s) alerte(s), appuyez ici", ow_kind_alerts: "Alertes", ev_alert_create: "Alerte envoyée", ev_alert_update: "Alerte mise à jour",
       footer: "© 2026 DC Security Systems · Detection & Control · Bêta V3.0"
     },
     en: {
@@ -125,6 +139,13 @@
       det_i_integration: "Link to DC Field and Case Center", det_i_tests: "Field tests and equipment validation", det_i_legal: "Legal review and per-country data protection",
       det_mock: "Note: the image is a visual mockup, not the application already having all these functions. The figures in it are demonstration examples, not real data.",
       ow_org: "Organization (country · language)", asst_demo: "Local assistant: answers about the app without internet (once the page has loaded). No AI yet.",
+      sub_alerts: "Backup and danger alerts from field agents.",
+      al_title: "Request backup / danger alert", al_kind_backup: "Request backup", al_kind_danger: "Immediate danger", al_note: "Note (optional)", al_share: "Share my location with the alert",
+      al_send: "Send alert", al_sent: "Alert sent. Your station, department and Central can see it.", al_err: "Could not send the alert: ", al_my: "Your latest alerts",
+      al_notice_field: "Internal channel only. It needs internet and someone with the app open. For immediate danger, call emergency services directly.",
+      al_notice_resp: "Alerts from agents in your scope. Mark it received when you take it on, resolved when done.",
+      al_st_new: "New", al_st_ack: "Received", al_st_resolved: "Resolved", al_btn_ack: "Received", al_btn_resolve: "Resolved", al_loc: "View location", al_none: "No alerts.",
+      al_banner: "{n} new alert(s), tap here", ow_kind_alerts: "Alerts", ev_alert_create: "Alert sent", ev_alert_update: "Alert updated",
       footer: "© 2026 DC Security Systems · Detection & Control · Beta V3.0"
     }
   };
