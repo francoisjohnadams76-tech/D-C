@@ -10,15 +10,15 @@
   var NAMES = {
     dashboard: 'Dashboard', owner: 'DC Owner', central: 'DC Central', department: 'DC Department', station: 'DC Station',
     field: 'DC Field', cases: 'Case Center', agents: 'Agent Center', access: 'Access Control', audit: 'Audit & Reports',
-    network: 'DC Network', assistant: 'DC Assistant', health: 'System Health', alerts: 'DC Alert', stats: 'DC Statistics'
+    network: 'DC Network', assistant: 'DC Assistant', health: 'System Health', alerts: 'DC Alert', stats: 'DC Statistics', cyber: 'DC Cyber Defense'
   };
-  var ICONS = { dashboard: '▦', owner: '◈', central: '⌂', department: '▤', station: '⌖', field: '◇', cases: '▣', agents: '◎', access: '♙', audit: '≡', network: '⌘', assistant: '✧', health: '⚙', alerts: '!', stats: '∑' };
+  var ICONS = { dashboard: '▦', owner: '◈', central: '⌂', department: '▤', station: '⌖', field: '◇', cases: '▣', agents: '◎', access: '♙', audit: '≡', network: '⌘', assistant: '✧', health: '⚙', alerts: '!', stats: '∑', cyber: '⛨' };
   var WS_PAGES = ['dashboard', 'owner', 'central', 'department', 'station', 'field'];
-  var OPS_PAGES = ['cases', 'agents', 'access', 'audit', 'network', 'assistant', 'health', 'alerts', 'stats'];
+  var OPS_PAGES = ['cases', 'agents', 'access', 'audit', 'network', 'assistant', 'health', 'alerts', 'stats', 'cyber'];
   var ALL_PAGES = WS_PAGES.concat(OPS_PAGES);
   // Sa a sèlman kontwole meni yo. Vrè pwoteksyon an se règ RLS ak fonksyon sou sèvè a.
   var ROLE_PAGES = {
-    owner: ['dashboard', 'owner', 'central', 'department', 'station', 'field', 'cases', 'agents', 'access', 'audit', 'network', 'assistant', 'health', 'alerts', 'stats'],
+    owner: ['dashboard', 'owner', 'central', 'department', 'station', 'field', 'cases', 'agents', 'access', 'audit', 'network', 'assistant', 'health', 'alerts', 'stats', 'cyber'],
     central: ['dashboard', 'central', 'department', 'station', 'cases', 'agents', 'audit', 'network', 'assistant', 'health', 'alerts', 'stats'],
     department: ['dashboard', 'department', 'alerts', 'cases', 'agents', 'network', 'assistant'],
     station: ['dashboard', 'station', 'alerts', 'cases', 'agents', 'network', 'assistant'],
@@ -357,6 +357,29 @@
         m('st_cases', o.cases_total) + m('st_pending', o.cases_pending) + m('st_review', o.cases_review) + m('st_closed', o.cases_closed) +
         m('st_reports', o.reports) + m('st_msgs', o.messages) + m('st_alerts', o.alerts_total) + m('st_backup', o.alerts_backup) +
         m('st_danger', o.alerts_danger) + m('st_resolved', o.alerts_resolved) + m('st_sharing', o.agents_sharing) + m('st_users', o.active_users) + '</div>';
+    });
+  };
+
+  pages.cyber = function () {
+    return sb.rpc('owner_security_overview').then(function (r) {
+      failIf(r); var o = r.data || {}, db = o.db || {}, ac = o.accounts || {}, ax = o.access || {}, lk = o.leak || {};
+      function pill(s) { return '<span class="pill ' + (s === 'real' ? 'green' : s === 'partial' ? 'yellow' : s === 'warn' ? 'red' : '') + '">' + t(s === 'warn' ? 'cy_warn' : 'cy_' + s) + '</span>'; }
+      function row(k, v) { return '<tr><td>' + t(k) + '</td><td>' + esc(String(v)) + '</td></tr>'; }
+      function card(title, st, rows, note, flag) {
+        return '<div class="card" style="min-width:0"><div class="section-head" style="margin:0 0 8px"><h2 style="font-size:16px">' + t(title) + '</h2>' + pill(flag ? 'warn' : st) + '</div>' +
+          (rows ? '<div style="overflow-x:auto"><table>' + rows + '</table></div>' : '') + (flag ? '<div class="notice">' + t(flag) + '</div>' : '') + '<p class="muted" style="margin-top:8px">' + note + '</p></div>';
+      }
+      function yn(b) { return t(b ? 'cy_yes' : 'cy_no'); }
+      var dbBad = db.rls_on < db.tables || !db.audit_append_only;
+      var links = ' <a href="https://www.githubstatus.com" target="_blank" rel="noopener">GitHub</a> · <a href="https://status.supabase.com" target="_blank" rel="noopener">Supabase</a>';
+      function ext(title, k) { return card(title, 'none', '', t(k) + '<br>' + t('cy_ext_note') + links); }
+      return '<div class="notice">' + t('cy_notice') + '</div>' +
+        '<p class="muted">' + t('cy_checked') + ': ' + esc(fmtDate(o.checked_at)) + ' <button class="btn" data-action="go" data-page="cyber">' + t('cy_refresh') + '</button></p><div class="grid">' +
+        card('cy_account', 'real', row('cy_users', ac.active + '/' + ac.users) + row('cy_codes', ac.codes_open) + row('cy_logins', ac.logins_24h) + row('cy_failed', ac.failed_codes_24h + ' / ' + ac.failed_codes_7d), t('cy_acc_note'), ac.failed_codes_24h >= 10 ? 'cy_flag_fail' : '') +
+        card('cy_access', 'real', row('cy_denied', ax.denied_24h + ' / ' + ax.denied_7d) + row('cy_ownreads', ax.owner_reads_24h) + row('cy_roles', ax.role_changes_7d), t('cy_acc_note'), '') +
+        card('cy_db', 'partial', row('cy_rls', db.rls_on + '/' + db.tables) + row('cy_append', yn(db.audit_append_only)) + row('cy_rl', (db.rate_limits || []).length), t('cy_db_note'), dbBad ? 'cy_flag_db' : '') +
+        card('cy_leak', 'partial', row('cy_exports', lk.exports_24h + ' / ' + lk.exports_7d) + row('cy_views', lk.case_views_24h), t('cy_leak_note'), lk.exports_24h >= 3 ? 'cy_flag_exp' : '') +
+        ext('cy_ddos', 'cy_ext_ddos') + ext('cy_net', 'cy_ext_net') + ext('cy_ransom', 'cy_ext_ransom') + ext('cy_zero', 'cy_ext_zero') + '</div>';
     });
   };
 
