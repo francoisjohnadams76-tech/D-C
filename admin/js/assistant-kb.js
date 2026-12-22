@@ -4,10 +4,10 @@
   function norm(s) { return String(s || '').toLowerCase().normalize('NFD').replace(/[\u0300-\u036f]/g, ''); }
   // ownerOnly: sijè ki pa montre bay lòt wòl yo
   var KB = [
-    { id: 'login', k: ['konekte', 'koneksyon', 'login', 'connexion', 'connecter', 'sign in', 'kod', 'code', 'modpas', 'mot de passe', 'password', 'antre', 'imel', 'email'],
-      a: { ht: 'Pou konekte: peze bouton Konekte nan ba anba a, mete kòd ou (lèt ak chif) oswa imèl ou, epi modpas ou. Si se premye fwa, peze Aktive kòd, antre kòd ou resevwa a, chwazi yon modpas (8 karaktè omwen).',
-           fr: 'Pour vous connecter : bouton Connexion en bas, saisissez votre code (lettres et chiffres) ou votre e-mail, puis le mot de passe. Première fois : Activer un code, saisissez le code reçu et choisissez un mot de passe (8 caractères min.).',
-           en: 'To sign in: tap Sign in in the bottom bar, enter your code (letters and digits) or your email, then your password. First time: tap Activate code, enter the code you received and choose a password (8 characters min.).' } },
+    { id: 'login', k: ['konekte', 'koneksyon', 'login', 'connexion', 'connecter', 'sign in', 'kod', 'code', 'modpas', 'mot de passe', 'password', 'antre', 'imel', 'email', 'pa ka konekte', 'ne peux pas', 'cannot', 'cant'],
+      a: { ht: 'Pou konekte: peze bouton Konekte nan ba anba a, mete kòd ou (lèt ak chif) oswa imèl ou, epi modpas ou. Si se premye fwa, peze Aktive kòd, antre kòd ou resevwa a, chwazi yon modpas (8 karaktè omwen). Si l pa mache: kòd la gen 10 karaktè (lèt ak chif), ekri l san erè, li sèvi yon sèl fwa epi li ekspire apre 7 jou. Mande administratè ou a yon nouvo kòd si sa rive.',
+           fr: 'Pour vous connecter : bouton Connexion en bas, saisissez votre code (lettres et chiffres) ou votre e-mail, puis le mot de passe. Première fois : Activer un code, saisissez le code reçu et choisissez un mot de passe (8 caractères min.). En cas d\'échec : le code a 10 caractères (lettres et chiffres), il sert une seule fois et expire après 7 jours. Demandez-en un nouveau à votre administrateur.',
+           en: 'To sign in: tap Sign in in the bottom bar, enter your code (letters and digits) or your email, then your password. First time: tap Activate code, enter the code you received and choose a password (8 characters min.). If it fails: the code has 10 characters (letters and digits), works once and expires after 7 days. Ask your administrator for a new one.' } },
     { id: 'forgot', k: ['bliye modpas', 'mot de passe oublie', 'forgot password', 'bliye', 'oublie', 'forgot', 'rekipere', 'recuperer', 'recover', 'reset', 'reinitialiser'],
       a: { ht: 'Si ou bliye modpas ou: si ou te mete yon imèl pandan aktivasyon, itilize lyen "Bliye modpas" nan fenèt koneksyon an. Si non, mande administratè òganizasyon ou a yon kòd rekipèrasyon.',
            fr: 'Mot de passe oublié : si vous avez saisi un e-mail à l\'activation, utilisez le lien « Mot de passe oublié » dans la fenêtre de connexion. Sinon, demandez un code de récupération à l\'administrateur de votre organisation.',
@@ -84,6 +84,7 @@
   var TEXT = {
     mypages: { ht: 'Modil ou ka itilize: ', fr: 'Modules que vous pouvez utiliser : ', en: 'Modules you can use: ' },
     fallback: { ht: 'Mwen pa jwenn repons sa a nan konesans app la. Eseye mande sou: ', fr: 'Je ne trouve pas cette réponse dans les connaissances de l\'app. Essayez de demander sur : ', en: 'I could not find that in the app\'s knowledge. Try asking about: ' },
+    btnlist: { ht: 'Bouton ou ka itilize (mande m sou nenpòt youn pou detay): ', fr: 'Boutons que vous pouvez utiliser (demandez-moi le détail de n\'importe lequel) : ', en: 'Buttons you can use (ask me about any one for detail): ' },
     topics: { ht: 'koneksyon, wòl, dosye, ajan, mesaj, rapò teren, odit, sekirite, demo/reyèl, lang, entènèt.', fr: 'connexion, rôles, dossiers, agents, messages, rapports terrain, audit, sécurité, démo/réel, langues, internet.', en: 'sign-in, roles, cases, agents, messages, field reports, audit, security, demo/real, languages, internet.' }
   };
   var MY = ['modil mwen', 'mes modules', 'my modules', 'sa mwen ka fe', 'que puis', 'what can i'];
@@ -93,6 +94,18 @@
       lang = TEXT.mypages[lang] ? lang : 'ht';
       var n = ' ' + norm(q) + ' ';
       if (MY.some(function (m) { return n.indexOf(m) >= 0; }) && pageNames && pageNames.length) return TEXT.mypages[lang] + pageNames.join(', ') + '.';
+      var G = window.DCAssistantGuide;
+      if (G) {
+        var wantsList = /(tout|toutes?|tous|lis|liste|all|list)\s+(bouton|boutons|button|buttons)|(bouton|boutons|button|buttons)\s+yo/.test(n);
+        if (wantsList) {
+          var groups = {};
+          G.forRole(role).forEach(function (e) { var lb = G.labelOf(e, lang); if (lb) (groups[e.p] = groups[e.p] || []).push(lb); });
+          var out = Object.keys(groups).map(function (g) { return groups[g].join(', '); }).join(' | ');
+          return TEXT.btnlist[lang] + out;
+        }
+        var hit = G.find(n, role);
+        if (hit) return '« ' + G.labelOf(hit, lang) + ' » : ' + hit.w[{ ht: 0, fr: 1, en: 2 }[lang]];
+      }
       var best = null, bestScore = 0;
       KB.forEach(function (e) {
         if (e.ownerOnly && role !== 'owner') return;

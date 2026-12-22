@@ -376,7 +376,7 @@
 
   pages.assistant = function () {
     var bubbles = ['<div class="bubble bot">' + esc(t('asst_hello')) + '</div>'].concat(S.chat.map(function (m) { return '<div class="bubble ' + m.who + '">' + esc(m.text) + '</div>'; })).join('');
-    var qs = [1, 2, 3, 4].map(function (i) { return '<button class="btn q-btn" data-action="ask" data-q="' + esc(t('asst_q' + i)) + '">' + esc(t('asst_q' + i)) + '</button>'; }).join('');
+    var qs = [1, 2, 3, 4, 5].map(function (i) { return '<button class="btn q-btn" data-action="ask" data-q="' + esc(t('asst_q' + i)) + '">' + esc(t('asst_q' + i)) + '</button>'; }).join('');
     return Promise.resolve('<div class="two"><div class="card"><h2>DC Assistant</h2><p class="muted">' + t('asst_text') + '</p><p class="hint">' + t('asst_demo') + '</p><div class="chat chat-box" id="chat">' + bubbles + '</div>' +
       '<form data-form="chat" class="chat-row"><input id="chatInput" name="q" autocomplete="off" maxlength="200" placeholder="' + esc(t('asst_ph')) + '"><button class="btn primary" type="submit">' + t('asst_send') + '</button></form></div>' +
       '<div class="card"><h3>' + t('asst_try') + '</h3>' + qs + '</div></div>');
