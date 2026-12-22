@@ -307,14 +307,25 @@
       failIf(r);
       var canAdv = CAN_ADVANCE_CASE.indexOf(role()) >= 0;
       S.caseList = (r.data || []).map(function (c) { return { id: c.id, ref: c.ref }; });
-      var rows = (r.data || []).map(function (c) {
+      var cf = S.caseFilter || { q: '', status: '', type: '' }, qn = cf.q.toLowerCase();
+      var all = r.data || [];
+      var shown = all.filter(function (c) {
+        return (!cf.status || c.status === cf.status) && (!cf.type || c.type === cf.type) &&
+          (!qn || String(c.ref).toLowerCase().indexOf(qn) >= 0 || String(c.description || '').toLowerCase().indexOf(qn) >= 0);
+      });
+      var filt = '<form data-form="casefilter" class="card"><div class="grid">' +
+        '<div><label for="cfQ">' + t('cf_search') + '</label><input id="cfQ" name="q" maxlength="80" value="' + esc(cf.q) + '"></div>' +
+        '<div><label for="cfS">' + t('th_status') + '</label><select id="cfS" name="status"><option value="">' + t('cf_all') + '</option>' + CASE_STATUS.map(function (s) { return '<option value="' + s + '"' + (cf.status === s ? ' selected' : '') + '>' + t('st_' + s) + '</option>'; }).join('') + '</select></div>' +
+        '<div><label for="cfT">' + t('th_type') + '</label><select id="cfT" name="type"><option value="">' + t('cf_all') + '</option>' + CASE_TYPES.map(function (s) { return '<option value="' + s + '"' + (cf.type === s ? ' selected' : '') + '>' + t('type_' + s) + '</option>'; }).join('') + '</select></div></div>' +
+        '<div class="actions" style="margin-top:10px"><button class="btn primary" type="submit">' + t('cf_apply') + '</button> <button class="btn" type="button" data-action="cfreset">' + t('cf_reset') + '</button> <span class="muted">' + shown.length + ' / ' + all.length + '</span></div></form>';
+      var rows = shown.map(function (c) {
         var next = CASE_STATUS.indexOf(c.status) < CASE_STATUS.length - 1;
         var det = '<button class="btn" data-action="casedetail" data-id="' + esc(c.id) + '">' + t('cd_btn') + '</button> ';
         var act = det + (canAdv && next ? '<button class="btn" data-action="advance" data-id="' + esc(c.id) + '" data-status="' + esc(c.status) + '">' + t('advance') + '</button>' : '');
         return '<tr><td>' + esc(c.ref) + '</td><td>' + t('type_' + c.type) + '</td><td>' + statusPill(c.status) + '</td><td>' + esc(c.description) + '</td><td>' + esc(fmtDate(c.created_at)) + '</td><td>' + act + '</td></tr>';
       }).join('');
       var btn = CAN_CREATE_CASE.indexOf(role()) >= 0 ? '<button class="btn primary" data-action="newcase">' + t('new_case') + '</button>' : '';
-      return '<div class="notice">' + t('cases_notice') + '</div><div class="section-head"><h2>Case Center</h2>' + btn + '</div><div class="card">' +
+      return '<div class="notice">' + t('cases_notice') + '</div><div class="section-head"><h2>Case Center</h2>' + btn + '</div>' + filt + '<div class="card">' +
         table([t('th_ref'), t('th_type'), t('th_status'), t('th_desc'), t('th_created'), t('th_action')], rows, t('empty_cases')) + '</div>';
     });
   };
@@ -811,6 +822,7 @@
         pollAlerts(); render();
       });
     }
+    else if (a === 'cfreset') { S.caseFilter = { q: '', status: '', type: '' }; render(); }
     else if (a === 'export') exportAudit();
     else if (a === 'ask') ask(el.dataset.q);
     else if (a === 'diagrun') runDiagnostics();
@@ -952,6 +964,11 @@
         render('#fieldNote');
       });
       return;
+    }
+    if (kind === 'casefilter') {
+      var fq = String(fd.get('q') || '').trim().slice(0, 80), fs = String(fd.get('status') || ''), ft = String(fd.get('type') || '');
+      S.caseFilter = { q: fq, status: CASE_STATUS.indexOf(fs) >= 0 ? fs : '', type: CASE_TYPES.indexOf(ft) >= 0 ? ft : '' };
+      render(); return;
     }
     if (kind === 'case') {
       var desc = String(fd.get('desc') || '').trim(), type = String(fd.get('type'));

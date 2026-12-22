@@ -123,6 +123,10 @@
       dx_q_stats: "Estatistik",
       dx_q_audit: "Odit",
       dx_q_cyber: "Sekirite",
+      cf_search: "Rechèch (ref oswa deskripsyon)",
+      cf_all: "Tout",
+      cf_apply: "Filtre",
+      cf_reset: "Efase filtè",
       footer: "© 2026 DC Security Systems · Detection & Control · Beta V3.0"
     },
     fr: {
@@ -247,6 +251,10 @@
       dx_q_stats: "Statistiques",
       dx_q_audit: "Audit",
       dx_q_cyber: "Sécurité",
+      cf_search: "Recherche (réf. ou description)",
+      cf_all: "Tous",
+      cf_apply: "Filtrer",
+      cf_reset: "Effacer les filtres",
       footer: "© 2026 DC Security Systems · Detection & Control · Bêta V3.0"
     },
     en: {
@@ -371,6 +379,10 @@
       dx_q_stats: "Statistics",
       dx_q_audit: "Audit",
       dx_q_cyber: "Security",
+      cf_search: "Search (ref or description)",
+      cf_all: "All",
+      cf_apply: "Filter",
+      cf_reset: "Clear filters",
       footer: "© 2026 DC Security Systems · Detection & Control · Beta V3.0"
     }
   };
