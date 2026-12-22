@@ -63,6 +63,8 @@
       pu_title: "Notifikasyon sou telefòn", pu_text: "Resevwa yon notifikasyon lè yon ajan nan zòn ou voye yon alèt, menm si app la fèmen. Li mache sou aparèy sa a sèlman, epi li dezaktive lè w dekonekte.",
       pu_on: "Notifikasyon aktif sou aparèy sa a.", pu_off: "Notifikasyon dezaktive.", pu_btn_on: "Aktive notifikasyon", pu_btn_off: "Dezaktive notifikasyon",
       pu_denied: "Notifikasyon bloke nan paramèt navigatè a. Otorize yo pou sit sa a epi eseye ankò.", pu_unsupported: "Aparèy sa a pa sipòte notifikasyon. Sou iPhone, ajoute app la sou ekran dakèy dabò (iOS 16.4 oswa pi nouvo).", pu_err: "Pa t kapab aktive notifikasyon yo. Eseye ankò.", ev_push_on: "Notifikasyon aktive", ev_push_off: "Notifikasyon dezaktive",
+      st_struct: "Estrikti òganizasyon an", st_struct_note: "Kreye depatman ak estasyon pou ou ka ba chak moun yon kòd ak yon zòn.", st_create: "Kreye",
+      org_title: "Òganizasyon (plizyè peyi)", org_note: "Chak òganizasyon gen done pa li, separe de lòt yo. Ou kreye yon òganizasyon epi jenere yon kòd Owner pou responsab li. Ou pa wè done operasyonèl li yo.", org_cl: "Peyi · lang", org_users: "Itilizatè aktif", org_owner_code: "Kòd Owner", org_country: "Peyi (2 lèt, egz. HT)", org_create: "Kreye òganizasyon", ev_org_create: "Òganizasyon kreye", ev_unit_create: "Estrikti kreye",
       footer: "© 2026 DC Security Systems · Detection & Control · Beta V3.0"
     },
     fr: {
@@ -127,6 +129,8 @@
       pu_title: "Notifications sur téléphone", pu_text: "Recevez une notification quand un agent de votre périmètre envoie une alerte, même app fermée. Valable sur cet appareil uniquement, désactivée à la déconnexion.",
       pu_on: "Notifications actives sur cet appareil.", pu_off: "Notifications désactivées.", pu_btn_on: "Activer les notifications", pu_btn_off: "Désactiver les notifications",
       pu_denied: "Notifications bloquées dans les paramètres du navigateur. Autorisez-les pour ce site puis réessayez.", pu_unsupported: "Cet appareil ne gère pas les notifications. Sur iPhone, ajoutez d'abord l'app à l'écran d'accueil (iOS 16.4 ou plus).", pu_err: "Impossible d'activer les notifications. Réessayez.", ev_push_on: "Notifications activées", ev_push_off: "Notifications désactivées",
+      st_struct: "Structure de l'organisation", st_struct_note: "Créez départements et stations pour donner à chacun un code et un périmètre.", st_create: "Créer",
+      org_title: "Organisations (multi-pays)", org_note: "Chaque organisation a ses propres données, séparées des autres. Vous créez une organisation et générez un code Owner pour son responsable. Vous ne voyez pas ses données opérationnelles.", org_cl: "Pays · langue", org_users: "Utilisateurs actifs", org_owner_code: "Code Owner", org_country: "Pays (2 lettres, ex. HT)", org_create: "Créer l'organisation", ev_org_create: "Organisation créée", ev_unit_create: "Structure créée",
       footer: "© 2026 DC Security Systems · Detection & Control · Bêta V3.0"
     },
     en: {
@@ -191,6 +195,8 @@
       pu_title: "Phone notifications", pu_text: "Get a notification when an agent in your scope sends an alert, even with the app closed. Works on this device only and is turned off when you sign out.",
       pu_on: "Notifications are on for this device.", pu_off: "Notifications are off.", pu_btn_on: "Turn on notifications", pu_btn_off: "Turn off notifications",
       pu_denied: "Notifications are blocked in your browser settings. Allow them for this site and try again.", pu_unsupported: "This device does not support notifications. On iPhone, first add the app to the Home Screen (iOS 16.4 or later).", pu_err: "Could not turn on notifications. Try again.", ev_push_on: "Notifications on", ev_push_off: "Notifications off",
+      st_struct: "Organization structure", st_struct_note: "Create departments and stations so you can give each person a code and a scope.", st_create: "Create",
+      org_title: "Organizations (multi-country)", org_note: "Each organization has its own data, separate from the others. You create an organization and generate an Owner code for its manager. You do not see its operational data.", org_cl: "Country · language", org_users: "Active users", org_owner_code: "Owner code", org_country: "Country (2 letters, e.g. HT)", org_create: "Create organization", ev_org_create: "Organization created", ev_unit_create: "Structure created",
       footer: "© 2026 DC Security Systems · Detection & Control · Beta V3.0"
     }
   };

@@ -212,6 +212,31 @@
     });
   };
 
+  function structureAndPlatform() {
+    return Promise.all([sb.from('departments').select('id,name').order('name'), sb.rpc('am_platform_admin')]).then(function (v) {
+      var depts = (v[0] && v[0].data) || [], isPlat = !!(v[1] && v[1].data);
+      var struct = '<div class="section-head"><h2>' + t('st_struct') + '</h2></div><div class="card"><p class="muted">' + t('st_struct_note') + '</p>' +
+        '<form data-form="unit"><div class="form-grid"><div><label for="unName">' + t('th_name') + '</label><input id="unName" name="name" maxlength="80"></div>' +
+        '<div><label for="unKind">' + t('th_type') + '</label><select id="unKind" name="kind"><option value="department">' + t('users_dept') + '</option><option value="station">' + t('users_station') + '</option></select></div>' +
+        '<div><label for="unDept">' + t('users_dept') + '</label><select id="unDept" name="dept">' + opts(depts, true) + '</select></div></div>' +
+        '<p class="hint" id="unMsg"></p><div class="actions" style="margin-top:10px"><button class="btn primary" type="submit">' + t('st_create') + '</button></div></form></div>';
+      if (!isPlat) return Promise.resolve(struct);
+      return sb.rpc('platform_list_orgs').then(function (r) {
+        var rows = ((r && r.data) || []).map(function (o) {
+          return '<tr><td>' + esc(o.name) + '</td><td>' + esc(o.country) + ' · ' + esc(String(o.default_lang).toUpperCase()) + '</td><td>' + esc(o.users) + '</td><td><button class="btn" data-action="orgowner" data-org="' + esc(o.id) + '" data-name="' + esc(o.name) + '">' + t('org_owner_code') + '</button></td></tr>';
+        }).join('');
+        return struct + '<div class="section-head"><h2>' + t('org_title') + '</h2></div><div class="card"><p class="muted">' + t('org_note') + '</p>' +
+          table([t('th_name'), t('org_cl'), t('org_users'), t('th_action')], rows, t('no_activity')) +
+          '<form data-form="orgcreate" style="margin-top:12px"><div class="form-grid"><div><label for="ogName">' + t('th_name') + '</label><input id="ogName" name="name" maxlength="80"></div>' +
+          '<div><label for="ogCountry">' + t('org_country') + '</label><input id="ogCountry" name="country" maxlength="2" value="HT" style="text-transform:uppercase"></div>' +
+          '<div><label for="ogLang">' + t('hlth_lang') + '</label><select id="ogLang" name="lang"><option value="ht">HT</option><option value="fr">FR</option><option value="en">EN</option></select></div></div>' +
+          '<p class="hint" id="ogMsg"></p><div class="actions" style="margin-top:10px"><button class="btn primary" type="submit">' + t('org_create') + '</button></div></form></div>';
+      });
+    });
+  }
+  var ownerBase = pages.owner;
+  pages.owner = function () { return Promise.all([ownerBase(), structureAndPlatform()]).then(function (v) { return v[0] + v[1]; }); };
+
   function ownerTable(kind, rows) {
     var body;
     if (kind === 'cases') body = table([t('th_ref'), t('th_type'), t('th_status'), t('th_desc'), t('th_author'), t('th_date')], rows.map(function (r) {
@@ -764,6 +789,12 @@
           S.newCode = { code: r.data, label: (u.display_name || '') + ' (' + t('ow_reset_tag') + ')' }; render(); window.scrollTo(0, 0);
         });
       }
+      else if (a === 'orgowner') {
+        sb.rpc('platform_create_owner_code', { p_org: el.dataset.org, p_name: '', p_days: 7 }).then(function (r) {
+          if (r.error) { alert(t('save_fail') + r.error.message); return; }
+          S.newCode = { code: r.data, label: 'Owner · ' + el.dataset.name }; render(); window.scrollTo(0, 0);
+        });
+      }
       else if (a === 'usersave') {
         var id = el.dataset.id, u = S.ownerUsers[id]; if (!u) return;
         var rs = document.querySelector('[data-user-role="' + id + '"]'), ac = document.querySelector('[data-user-active="' + id + '"]');
@@ -894,6 +925,22 @@
       if (!text) { $('#netHint').textContent = t('net_need'); return; }
       sb.from('messages').insert({ to_role: to, body: text.slice(0, 500) }).then(function (r) {
         if (r.error) { msgErr($('#netHint'), t('save_fail'), r.error); return; }
+        render();
+      });
+      return;
+    }
+    if (kind === 'unit' && role() === 'owner') {
+      var un = String(fd.get('name') || '').trim(), uk = String(fd.get('kind'));
+      if (un.length < 2) { $('#unMsg').textContent = t('lg_need'); return; }
+      var call = uk === 'station' ? sb.rpc('owner_create_station', { p_name: un, p_dept: fd.get('dept') || null }) : sb.rpc('owner_create_department', { p_name: un });
+      call.then(function (r) { if (r.error) { msgErr($('#unMsg'), t('save_fail'), r.error); return; } render(); });
+      return;
+    }
+    if (kind === 'orgcreate' && role() === 'owner') {
+      var on = String(fd.get('name') || '').trim(), oc = String(fd.get('country') || '').trim().toUpperCase(), ol = String(fd.get('lang'));
+      if (on.length < 2 || !/^[A-Z]{2}$/.test(oc)) { $('#ogMsg').textContent = t('lg_need'); return; }
+      sb.rpc('platform_create_org', { p_name: on, p_country: oc, p_lang: ol }).then(function (r) {
+        if (r.error) { msgErr($('#ogMsg'), t('save_fail'), r.error); return; }
         render();
       });
       return;

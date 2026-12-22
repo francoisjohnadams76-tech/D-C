@@ -10,7 +10,7 @@ Lejand: **REYÈL** = konekte ak backend epi teste · **DEMO** = done oswa konpò
 | Case Center, Agent Center, Network, Field rapò | REYÈL (done nan baz la) |
 | Dossiers Pro (rechèch, lekti sèlman) | REYÈL |
 | Done nan òganizasyon "DC Demo" (make `[DEMO]`) | DEMO, efase yo oswa ranplase yo lè vrè done yo rive |
-| Òganizasyon ak peyi/lang (`organizations.country`, `default_lang`) | REYÈL nan baz la; plizyè òganizasyon pa gen UI ankò |
+| Plizyè òganizasyon/peyi: kreye òganizasyon, kòd Owner pou chak, depatman/estasyon (admin platfòm = premye Owner). Done separe pa RLS | REYÈL (RPC teste). Pa gen chanje òganizasyon nan menm kont; chak Owner konekte ak pwòp kòd li |
 | DC Assistant | DEMO (mo kle). Vrè AI bezwen yon kle API sèvè (PLANIFYE) |
 | DC Field `index.html` (radar, sib) | DEMO. Kamera ak GPS se reyèl nan telefòn |
 | DC Alert: ajan Field mande bakup/danje, estasyon-depatman-Central resevwa ak rezoud (RLS teste, odit) | REYÈL + notifikasyon push (Web Push) pou responsab ki aktive l; bezwen entènèt. Sou iPhone: app la dwe sou ekran dakèy |
