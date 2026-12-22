@@ -12,6 +12,7 @@ Lejand: **REYÈL** = konekte ak backend epi teste · **DEMO** = done oswa konpò
 | Done nan òganizasyon "DC Demo" (make `[DEMO]`) | DEMO, efase yo oswa ranplase yo lè vrè done yo rive |
 | Plizyè òganizasyon/peyi: kreye òganizasyon, kòd Owner pou chak, depatman/estasyon (admin platfòm = premye Owner). Done separe pa RLS | REYÈL (RPC teste). Pa gen chanje òganizasyon nan menm kont; chak Owner konekte ak pwòp kòd li |
 | DC Assistant | REYÈL (lokal, san entènèt, san AI deyò): gid pou tout bouton yo (49), ede konekte, reponn selon wòl. Pa gen AI deyò |
+| Dashboard Owner/Central | REYÈL: chif 30 jou (annatant, alèt pa rezoud, ajan k ap pataje), aksyon rapid, avètisman |
 | DC Cyber Defense (Owner) | REYÈL pou Account, Access; PASYÈL pou Database ak Data Leak (siyal entèn); PA KONEKTE pou DDoS, Network, Ransomware, Zero-Day (pa gen sous konfime). Limit demann reyèl sou alèt, dosye, mesaj, rapò |
 | Sovgad done (Owner) + keepalive GitHub | REYÈL: bouton telechaje JSON (odit) ak workflow chak jou ki pa kite Supabase Free pòz |
 | DC Field `index.html` (radar, sib) | DEMO. Kamera ak GPS se reyèl nan telefòn |

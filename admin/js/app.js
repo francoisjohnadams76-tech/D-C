@@ -126,20 +126,33 @@
 
   pages.dashboard = function () {
     var perm = allowedPages().filter(function (p) { return p !== 'dashboard'; });
-    var counts = role() === 'owner'
-      ? sb.rpc('owner_overview').then(function (r) { var o = (r.data || {}); return [o.cases || 0, 0]; })
+    var admin = role() === 'owner' || role() === 'central';
+    var counts = admin
+      ? sb.rpc('org_stats', { p_days: 30 }).then(function (r) { return r.error ? null : (r.data || {}); })
       : Promise.all([count('cases'), count('agents')]);
     return Promise.all([counts, recentAudit(5)]).then(function (w) {
-      var v = [w[0][0], w[0][1], w[1]];
+      var v = admin ? [0, 0, w[1]] : [w[0][0], w[0][1], w[1]], st = admin ? w[0] : null;
+      function mc(k, val, h, go) { return '<button class="card module" style="text-align:left" data-action="go" data-page="' + go + '"><div class="metric-label">' + t(k) + '</div><div class="metric">' + esc(String(val)) + '</div><div class="metric-label">' + t(h) + '</div></button>'; }
+      var open = st ? Math.max(0, (st.alerts_total || 0) - (st.alerts_resolved || 0)) : 0;
+      var top;
+      if (st) {
+        var attn = (st.cases_pending || 0) + open;
+        top = (attn ? '<div class="notice">' + t('dx_attn') + ': ' + (st.cases_pending || 0) + ' ' + t('dx_pending') + ' · ' + open + ' ' + t('dx_open_alerts') + '</div>' : '<div class="notice">' + t('dx_ok') + '</div>') +
+          '<div class="grid">' + mc('st_pending', st.cases_pending || 0, 'dx_h30', 'cases') + mc('dx_open_alerts_l', open, 'dx_h30', 'alerts') + mc('st_review', st.cases_review || 0, 'dx_h30', 'cases') +
+          mc('st_sharing', st.agents_sharing || 0, 'dx_h24', 'agents') + mc('st_users', st.active_users || 0, 'dx_h_users', role() === 'owner' ? 'owner' : 'central') + mc('st_reports', st.reports || 0, 'dx_h30', 'stats') + '</div>' +
+          '<div class="section-head"><h2>' + t('dx_quick') + '</h2></div><div class="actions">' +
+          [['cases', 'dx_q_cases'], ['alerts', 'dx_q_alerts'], ['stats', 'dx_q_stats'], ['audit', 'dx_q_audit']].concat(role() === 'owner' ? [['cyber', 'dx_q_cyber']] : []).filter(function (x) { return perm.indexOf(x[0]) >= 0; }).map(function (x) { return '<button class="btn" data-action="go" data-page="' + x[0] + '">' + t(x[1]) + '</button>'; }).join(' ') + '</div>';
+      } else {
+        top = '<div class="notice">' + t('dash_notice') + '</div><div class="grid">' +
+          '<div class="card"><div class="metric-label">' + t('lbl_modules') + '</div><div class="metric">' + perm.length + '</div><div class="metric-label">' + t('hint_modules') + '</div></div>' +
+          '<div class="card"><div class="metric-label">' + t('lbl_cases') + '</div><div class="metric">' + v[0] + '</div><div class="metric-label">' + t('hint_cases') + '</div></div>' +
+          '<div class="card"><div class="metric-label">' + t('lbl_agents') + '</div><div class="metric">' + v[1] + '</div><div class="metric-label">' + t('hint_agents') + '</div></div></div>';
+      }
       var cards = visiblePages(ALL_PAGES).filter(function (p) { return p !== 'dashboard'; }).map(function (p) {
         if (perm.indexOf(p) >= 0) return '<button class="module" data-action="go" data-page="' + p + '"><div class="ico">' + ICONS[p] + '</div><h3>' + NAMES[p] + '</h3><p>' + t('sub_' + p) + '</p></button>';
         return '<div class="module locked" title="' + esc(t('locked')) + '"><div class="ico">🔒</div><h3>' + NAMES[p] + '</h3><p>' + t('locked') + '</p></div>';
       }).join('');
-      return '<div class="notice">' + t('dash_notice') + '</div><div class="grid">' +
-        '<div class="card"><div class="metric-label">' + t('lbl_modules') + '</div><div class="metric">' + perm.length + '</div><div class="metric-label">' + t('hint_modules') + '</div></div>' +
-        '<div class="card"><div class="metric-label">' + t('lbl_cases') + '</div><div class="metric">' + v[0] + '</div><div class="metric-label">' + t('hint_cases') + '</div></div>' +
-        '<div class="card"><div class="metric-label">' + t('lbl_agents') + '</div><div class="metric">' + v[1] + '</div><div class="metric-label">' + t('hint_agents') + '</div></div>' +
-        '<div class="card"><div class="metric-label">' + t('lbl_state') + '</div><div class="metric">' + t('val_demo') + '</div><div class="metric-label">' + t('hint_state') + '</div></div></div>' +
+      return top +
         '<div class="section-head"><h2>' + t('sec_modules') + '</h2></div><div class="module-grid">' + cards + '</div>' +
         '<div class="section-head"><h2>' + t('sec_recent') + '</h2></div><div class="card">' +
         table([t('th_event'), t('th_actor'), t('th_result'), t('th_date')], auditRows(v[2], false), t('no_activity')) + '</div>';
