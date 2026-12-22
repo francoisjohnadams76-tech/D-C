@@ -60,6 +60,9 @@
       cd_btn: "Detay", cd_here: "Mete pozisyon kote evènman an te fèt (opsyonèl)", cd_place: "Wè kote evènman an", cd_hist: "Istwa dosye", cd_links: "Dosye ki konekte", cd_nolinks: "Pa gen dosye ki konekte.", cd_link_to: "Konekte ak yon lòt dosye", cd_link_btn: "Konekte dosye yo",
       cd_a_created: "Kreye", cd_a_status: "Estati chanje", cd_a_linked: "Konekte ak", cd_privacy: "Konsiltasyon dosye sa a anrejistre nan odit la. Gade sèlman sa ou bezwen epi pwoteje vi prive moun ki nan dosye a.",
       ck_btn: "Mwen an sekirite", ck_done: "Konfime:", ck_title: "Dènye konfimasyon sekirite", ck_none: "Pa gen konfimasyon resan.", ev_case_view: "Dosye konsilte", ev_case_link: "Dosye konekte", ev_safety_checkin: "Konfimasyon sekirite",
+      pu_title: "Notifikasyon sou telefòn", pu_text: "Resevwa yon notifikasyon lè yon ajan nan zòn ou voye yon alèt, menm si app la fèmen. Li mache sou aparèy sa a sèlman, epi li dezaktive lè w dekonekte.",
+      pu_on: "Notifikasyon aktif sou aparèy sa a.", pu_off: "Notifikasyon dezaktive.", pu_btn_on: "Aktive notifikasyon", pu_btn_off: "Dezaktive notifikasyon",
+      pu_denied: "Notifikasyon bloke nan paramèt navigatè a. Otorize yo pou sit sa a epi eseye ankò.", pu_unsupported: "Aparèy sa a pa sipòte notifikasyon. Sou iPhone, ajoute app la sou ekran dakèy dabò (iOS 16.4 oswa pi nouvo).", pu_err: "Pa t kapab aktive notifikasyon yo. Eseye ankò.", ev_push_on: "Notifikasyon aktive", ev_push_off: "Notifikasyon dezaktive",
       footer: "© 2026 DC Security Systems · Detection & Control · Beta V3.0"
     },
     fr: {
@@ -121,6 +124,9 @@
       cd_btn: "Détail", cd_here: "Ajouter la position du lieu de l'événement (facultatif)", cd_place: "Voir le lieu de l'événement", cd_hist: "Historique du dossier", cd_links: "Dossiers liés", cd_nolinks: "Aucun dossier lié.", cd_link_to: "Lier à un autre dossier", cd_link_btn: "Lier les dossiers",
       cd_a_created: "Créé", cd_a_status: "Statut modifié", cd_a_linked: "Lié à", cd_privacy: "La consultation de ce dossier est journalisée. Ne consultez que le nécessaire et protégez la vie privée des personnes concernées.",
       ck_btn: "Je suis en sécurité", ck_done: "Confirmé :", ck_title: "Dernières confirmations de sécurité", ck_none: "Aucune confirmation récente.", ev_case_view: "Dossier consulté", ev_case_link: "Dossiers liés", ev_safety_checkin: "Confirmation de sécurité",
+      pu_title: "Notifications sur téléphone", pu_text: "Recevez une notification quand un agent de votre périmètre envoie une alerte, même app fermée. Valable sur cet appareil uniquement, désactivée à la déconnexion.",
+      pu_on: "Notifications actives sur cet appareil.", pu_off: "Notifications désactivées.", pu_btn_on: "Activer les notifications", pu_btn_off: "Désactiver les notifications",
+      pu_denied: "Notifications bloquées dans les paramètres du navigateur. Autorisez-les pour ce site puis réessayez.", pu_unsupported: "Cet appareil ne gère pas les notifications. Sur iPhone, ajoutez d'abord l'app à l'écran d'accueil (iOS 16.4 ou plus).", pu_err: "Impossible d'activer les notifications. Réessayez.", ev_push_on: "Notifications activées", ev_push_off: "Notifications désactivées",
       footer: "© 2026 DC Security Systems · Detection & Control · Bêta V3.0"
     },
     en: {
@@ -182,6 +188,9 @@
       cd_btn: "Detail", cd_here: "Add the location of the event (optional)", cd_place: "View event location", cd_hist: "Case history", cd_links: "Linked cases", cd_nolinks: "No linked cases.", cd_link_to: "Link to another case", cd_link_btn: "Link the cases",
       cd_a_created: "Created", cd_a_status: "Status changed", cd_a_linked: "Linked to", cd_privacy: "Viewing this case is logged. Only view what you need and protect the privacy of people in the case.",
       ck_btn: "I am safe", ck_done: "Confirmed:", ck_title: "Latest safety confirmations", ck_none: "No recent confirmations.", ev_case_view: "Case viewed", ev_case_link: "Cases linked", ev_safety_checkin: "Safety confirmation",
+      pu_title: "Phone notifications", pu_text: "Get a notification when an agent in your scope sends an alert, even with the app closed. Works on this device only and is turned off when you sign out.",
+      pu_on: "Notifications are on for this device.", pu_off: "Notifications are off.", pu_btn_on: "Turn on notifications", pu_btn_off: "Turn off notifications",
+      pu_denied: "Notifications are blocked in your browser settings. Allow them for this site and try again.", pu_unsupported: "This device does not support notifications. On iPhone, first add the app to the Home Screen (iOS 16.4 or later).", pu_err: "Could not turn on notifications. Try again.", ev_push_on: "Notifications on", ev_push_off: "Notifications off",
       footer: "© 2026 DC Security Systems · Detection & Control · Beta V3.0"
     }
   };

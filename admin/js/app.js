@@ -412,6 +412,46 @@
     return sb.rpc('set_location_sharing', { p_on: false }).then(function () { if (!quiet) render(); }, function () {});
   }
 
+  // ----- Notifikasyon push (responsab yo, pa chwa) -----
+  function pushSupported() { return 'serviceWorker' in navigator && 'PushManager' in window && 'Notification' in window; }
+  function b64ToU8(b) { b = b.replace(/-/g, '+').replace(/_/g, '/'); b += '==='.slice((b.length + 3) % 4); var raw = atob(b), out = new Uint8Array(raw.length); for (var i = 0; i < raw.length; i++) out[i] = raw.charCodeAt(i); return out; }
+  function currentSub() {
+    if (!pushSupported()) return Promise.resolve(null);
+    return navigator.serviceWorker.getRegistration('sw.js').then(function (reg) { return reg ? reg.pushManager.getSubscription() : null; }).catch(function () { return null; });
+  }
+  function refreshPushCard() {
+    var el = $('#pushCard'); if (!el) return;
+    if (!pushSupported()) { el.innerHTML = '<p class="muted">' + t('pu_unsupported') + '</p>'; return; }
+    currentSub().then(function (sub) {
+      var denied = window.Notification && Notification.permission === 'denied';
+      el.innerHTML = '<p class="muted">' + t('pu_text') + '</p>' + (denied ? '<p class="hint">' + t('pu_denied') + '</p>' :
+        (sub ? '<p>' + t('pu_on') + '</p><div class="actions"><button class="btn" data-action="pushoff">' + t('pu_btn_off') + '</button></div>'
+             : '<p class="muted">' + t('pu_off') + '</p><div class="actions"><button class="btn primary" data-action="pushon">' + t('pu_btn_on') + '</button></div>')) + '<p class="hint" id="puMsg"></p>';
+    });
+  }
+  function enablePush() {
+    var msg = function (k) { var m = $('#puMsg'); if (m) m.textContent = t(k); };
+    Notification.requestPermission().then(function (perm) {
+      if (perm !== 'granted') { msg('pu_denied'); return; }
+      return navigator.serviceWorker.register('sw.js').then(function () { return navigator.serviceWorker.ready; }).then(function (reg) {
+        return sb.rpc('push_public_key').then(function (k) {
+          if (k.error || !k.data) throw new Error('nokey');
+          return reg.pushManager.subscribe({ userVisibleOnly: true, applicationServerKey: b64ToU8(k.data) });
+        });
+      }).then(function (sub) {
+        var j = sub.toJSON();
+        return sb.rpc('save_push_subscription', { p_endpoint: j.endpoint, p_p256dh: j.keys.p256dh, p_auth: j.keys.auth });
+      }).then(function (r) { if (r && r.error) throw r.error; refreshPushCard(); });
+    }).catch(function () { msg('pu_err'); });
+  }
+  function disablePush(quiet) {
+    return currentSub().then(function (sub) {
+      if (!sub) return;
+      var ep = sub.endpoint;
+      return sub.unsubscribe().then(function () { return sb.rpc('delete_push_subscription', { p_endpoint: ep }); });
+    }).then(function () { if (!quiet) refreshPushCard(); }, function () {});
+  }
+
   pages.alerts = function () {
     if (role() === 'owner') return ownerReadOnly('alerts');
     return sb.from('alerts').select('id,kind,note,lat,lng,status,author,created_at').order('created_at', { ascending: false }).limit(100).then(function (r) {
@@ -421,7 +461,7 @@
           : (a.status === 'ack' ? '<button class="btn" data-action="alertset" data-id="' + esc(a.id) + '" data-status="resolved">' + t('al_btn_resolve') + '</button>' : '<span class="muted">—</span>');
         return '<tr><td>' + alertStatus(a.status) + '</td><td>' + alertKind(a.kind) + '</td><td>' + esc(a.author || '—') + '</td><td>' + esc(a.note || '—') + mapLink(a) + '</td><td>' + esc(fmtDate(a.created_at)) + '</td><td>' + act + '</td></tr>';
       }).join('');
-      return '<div class="notice">' + t('al_notice_resp') + '</div><div class="card"><h2>DC Alert</h2>' +
+      return '<div class="notice">' + t('al_notice_resp') + '</div><div class="card"><h3>' + t('pu_title') + '</h3><div id="pushCard"></div></div><div class="card" style="margin-top:14px"><h2>DC Alert</h2>' +
         table([t('th_status'), t('th_type'), t('th_author'), t('al_note'), t('th_date'), t('th_action')], rows, t('al_none')) + '</div>';
     });
   };
@@ -580,7 +620,7 @@
     var tok = ++S.tok;
     pages[S.page]().then(function (html) {
       if (tok !== S.tok) return;
-      $('#body').innerHTML = welcomeHtml() + html; setBanner();
+      $('#body').innerHTML = welcomeHtml() + html; setBanner(); if ($('#pushCard')) refreshPushCard();
       var chat = $('#chat'); if (chat) chat.scrollTop = chat.scrollHeight;
       if (focusSel) { var el = $(focusSel); if (el) el.focus(); }
     }).catch(function (err) {
@@ -672,6 +712,7 @@
     if (a === 'logout') {
       audit('logout', 'ok', '');
       stopSharing(true);
+      disablePush(true);
       setTimeout(function () { sb.auth.signOut().then(function () { S.user = null; S.profile = null; S.chat = []; S.page = 'dashboard'; S.welcome = null; S.newCode = null; render(); }); }, 250);
     }
     else if (a === 'recheck') { loadProfile().then(function () { render(); }); }
@@ -695,6 +736,8 @@
     }
     else if (a === 'casedetail') openCaseDetail(el.dataset.id);
     else if (a === 'checkin') { sb.rpc('safety_checkin').then(function (r) { if (r.error) alert(t('save_fail') + r.error.message); else { S.lastCheckin = Date.now(); render(); } }); }
+    else if (a === 'pushon') enablePush();
+    else if (a === 'pushoff') disablePush(false);
     else if (a === 'locon') startSharing();
     else if (a === 'locoff') stopSharing(false);
     else if (a === 'locrefresh') render();

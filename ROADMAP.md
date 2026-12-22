@@ -13,7 +13,7 @@ Lejand: **REYÈL** = konekte ak backend epi teste · **DEMO** = done oswa konpò
 | Òganizasyon ak peyi/lang (`organizations.country`, `default_lang`) | REYÈL nan baz la; plizyè òganizasyon pa gen UI ankò |
 | DC Assistant | DEMO (mo kle). Vrè AI bezwen yon kle API sèvè (PLANIFYE) |
 | DC Field `index.html` (radar, sib) | DEMO. Kamera ak GPS se reyèl nan telefòn |
-| DC Alert: ajan Field mande bakup/danje, estasyon-depatman-Central resevwa ak rezoud (RLS teste, odit) | REYÈL. Limit: bezwen entènèt epi yon moun ak app la louvri; pa gen notifikasyon push |
+| DC Alert: ajan Field mande bakup/danje, estasyon-depatman-Central resevwa ak rezoud (RLS teste, odit) | REYÈL + notifikasyon push (Web Push) pou responsab ki aktive l; bezwen entènèt. Sou iPhone: app la dwe sou ekran dakèy |
 | Pataj pozisyon ajan (opt-in), Owner chwazi kiyès ka wè, dènye pozisyon sèlman, efase apre 24 èdtan, chak konsiltasyon audite | REYÈL (RLS/RPC teste). Mete ajou sèlman pandan app la louvri |
 | DC Statistics (Owner/Central, chif global san done pèsonèl) | REYÈL |
 | Istorik koneksyon ak aksyon administratè (filt nan Audit) | REYÈL |
