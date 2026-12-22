@@ -204,7 +204,7 @@
       return (org ? '<div class="card"><div class="metric-label">' + t('ow_org') + '</div><div class="metric" style="font-size:20px">' + esc(org.name) + ' · ' + esc(org.country) + ' · ' + esc(String(org.default_lang).toUpperCase()) + '</div></div>' : '') + '<div class="notice">' + t('owner_notice') + '</div><div class="grid">' + metrics + '</div>' + gen + newBox +
         '<div class="section-head"><h2>' + t('ow_codes') + '</h2></div><div class="card">' + table([t('th_code'), t('th_role'), t('th_name'), t('users_dept') + ' / ' + t('users_station'), t('th_status'), t('th_expires'), t('th_action')], codeRows, t('ow_no_codes')) + '</div>' +
         '<div class="section-head"><h2>' + t('ow_users') + '</h2></div><div class="card">' + table([t('th_name'), t('th_code'), t('th_role'), t('users_dept') + ' / ' + t('users_station'), t('th_active'), t('th_action')], userRows, t('no_activity')) + '</div>' +
-        '<div class="section-head"><h2>' + t('ow_data_title') + '</h2></div><div class="card"><p class="muted">' + t('ow_data_note') + '</p><div class="actions">' + kindBtn + '</div><div id="ownerData" style="margin-top:12px"></div></div>' +
+        '<div class="section-head"><h2>' + t('ow_data_title') + '</h2></div><div class="card"><p class="muted">' + t('ow_data_note') + '</p><div class="actions">' + kindBtn + ' <button class="btn primary" data-action="ownerexport">' + t('ow_export') + '</button></div><p class="muted" id="ownerExpMsg"></p><div id="ownerData" style="margin-top:12px"></div></div>' +
         '<div class="section-head"><h2>' + t('ow_loc_title') + '</h2></div><div class="card"><p class="muted">' + t('ow_loc_note') + '</p><form data-form="locviewers">' +
         ['central', 'department', 'station'].map(function (r) { return '<label style="display:flex;gap:8px;align-items:center"><input type="checkbox" name="v_' + r + '" style="width:auto"' + ((org && org.location_viewers || []).indexOf(r) >= 0 ? ' checked' : '') + '> ' + t('role_' + r) + '</label>'; }).join('') +
         '<p class="hint" id="locvMsg"></p><div class="actions" style="margin-top:10px"><button class="btn primary" type="submit">' + t('ow_save') + '</button></div></form></div>' +
@@ -802,6 +802,20 @@
         sb.rpc('admin_assign_profile', { p_user: id, p_role: rs.value, p_dept: u.department_id, p_station: u.station_id, p_active: !!(ac && ac.checked), p_name: null }).then(function (r) {
           if (r.error) alert(t('save_fail') + r.error.message);
           render();
+        });
+      }
+      else if (a === 'ownerexport') {
+        var em = $('#ownerExpMsg'); if (em) em.textContent = t('loading');
+        var ks = ['cases', 'reports', 'messages', 'agents', 'alerts'];
+        Promise.all(ks.map(function (k) { return sb.rpc('owner_read', { p_kind: k }); })).then(function (rs) {
+          var out = { exported_at: new Date().toISOString(), data: {} }, bad = null;
+          rs.forEach(function (r, i) { if (r.error) bad = r.error; else out.data[ks[i]] = r.data || []; });
+          if (bad) { if (em) em.textContent = t('load_fail') + bad.message; return; }
+          var a2 = document.createElement('a');
+          a2.href = URL.createObjectURL(new Blob([JSON.stringify(out, null, 2)], { type: 'application/json' }));
+          a2.download = 'dc-backup-' + out.exported_at.slice(0, 10) + '.json'; document.body.appendChild(a2); a2.click(); a2.remove();
+          if (em) em.textContent = t('ow_export_ok');
+          audit('export', 'ok', 'owner_backup');
         });
       }
       else if (a === 'ownerread') {

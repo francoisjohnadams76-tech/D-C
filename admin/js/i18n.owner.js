@@ -66,6 +66,8 @@
       st_struct: "Estrikti òganizasyon an", st_struct_note: "Kreye depatman ak estasyon pou ou ka ba chak moun yon kòd ak yon zòn.", st_create: "Kreye",
       org_title: "Òganizasyon (plizyè peyi)", org_note: "Chak òganizasyon gen done pa li, separe de lòt yo. Ou kreye yon òganizasyon epi jenere yon kòd Owner pou responsab li. Ou pa wè done operasyonèl li yo.", org_cl: "Peyi · lang", org_users: "Itilizatè aktif", org_owner_code: "Kòd Owner", org_country: "Peyi (2 lèt, egz. HT)", org_create: "Kreye òganizasyon", ev_org_create: "Òganizasyon kreye", ev_unit_create: "Estrikti kreye",
       asst_q5: "Kisa tout bouton yo fè?",
+      ow_export: "Telechaje done yo (sovgad)",
+      ow_export_ok: "Fichye a telechaje. Kenbe l yon kote ki an sekirite.",
       footer: "© 2026 DC Security Systems · Detection & Control · Beta V3.0"
     },
     fr: {
@@ -133,6 +135,8 @@
       st_struct: "Structure de l'organisation", st_struct_note: "Créez départements et stations pour donner à chacun un code et un périmètre.", st_create: "Créer",
       org_title: "Organisations (multi-pays)", org_note: "Chaque organisation a ses propres données, séparées des autres. Vous créez une organisation et générez un code Owner pour son responsable. Vous ne voyez pas ses données opérationnelles.", org_cl: "Pays · langue", org_users: "Utilisateurs actifs", org_owner_code: "Code Owner", org_country: "Pays (2 lettres, ex. HT)", org_create: "Créer l'organisation", ev_org_create: "Organisation créée", ev_unit_create: "Structure créée",
       asst_q5: "À quoi servent tous les boutons ?",
+      ow_export: "Télécharger les données (sauvegarde)",
+      ow_export_ok: "Fichier téléchargé. Conservez-le en lieu sûr.",
       footer: "© 2026 DC Security Systems · Detection & Control · Bêta V3.0"
     },
     en: {
@@ -200,6 +204,8 @@
       st_struct: "Organization structure", st_struct_note: "Create departments and stations so you can give each person a code and a scope.", st_create: "Create",
       org_title: "Organizations (multi-country)", org_note: "Each organization has its own data, separate from the others. You create an organization and generate an Owner code for its manager. You do not see its operational data.", org_cl: "Country · language", org_users: "Active users", org_owner_code: "Owner code", org_country: "Country (2 letters, e.g. HT)", org_create: "Create organization", ev_org_create: "Organization created", ev_unit_create: "Structure created",
       asst_q5: "What do all the buttons do?",
+      ow_export: "Download data (backup)",
+      ow_export_ok: "File downloaded. Keep it somewhere safe.",
       footer: "© 2026 DC Security Systems · Detection & Control · Beta V3.0"
     }
   };
